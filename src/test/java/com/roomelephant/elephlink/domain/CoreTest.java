@@ -124,7 +124,7 @@ class CoreTest {
 
   @Test
   void firstRunUpdatesRecordsOnOtherIp() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
@@ -137,7 +137,7 @@ class CoreTest {
 
   @Test
   void recordAlreadyOnIpIsLeftAlone() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
@@ -148,7 +148,7 @@ class CoreTest {
 
   @Test
   void sameIpBeforeRefreshSkipsCloudflare() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
@@ -161,7 +161,7 @@ class CoreTest {
 
   @Test
   void refreshDueAtExactInterval() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
@@ -174,7 +174,7 @@ class CoreTest {
 
   @Test
   void ipChangeSyncsImmediately() {
-    Runnable task = start();
+    final Runnable task = start();
     when(ipService.fetchCurrentIp()).thenReturn(Optional.of("1.1.1.1"), Optional.of("3.3.3.3"));
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
@@ -188,7 +188,7 @@ class CoreTest {
 
   @Test
   void successfulUpdateSkipsNextRun() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
@@ -201,7 +201,7 @@ class CoreTest {
 
   @Test
   void failedUpdateRetriesNextRun() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(false);
@@ -214,7 +214,7 @@ class CoreTest {
 
   @Test
   void missingRecordRetriesNextRun() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("1.1.1.1");
     when(dnsService.getDnsRecord(A)).thenReturn(Optional.empty());
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
@@ -227,7 +227,7 @@ class CoreTest {
 
   @Test
   void oneRecordThrowingDoesNotStopOthers() {
-    Runnable task = start();
+    final Runnable task = start();
     givenIp("2.2.2.2");
     when(dnsService.getDnsRecord(A)).thenThrow(new RequestFailedException("timeout"));
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
@@ -241,7 +241,7 @@ class CoreTest {
 
   @Test
   void failedIpFetchKeepsState() {
-    Runnable task = start();
+    final Runnable task = start();
     when(ipService.fetchCurrentIp()).thenReturn(Optional.of("1.1.1.1"), Optional.empty(), Optional.of("1.1.1.1"));
     givenRecords();
 
