@@ -29,6 +29,7 @@ public class CronScheduler {
   }
 
   public void start(Runnable task) {
+    log.info("Running now, then on the schedule '{}'.", cron.asString());
     schedule(task, Duration.ZERO);
   }
 
@@ -79,7 +80,7 @@ public class CronScheduler {
   Optional<Duration> delayUntilNextRun() {
     ZonedDateTime now = ZonedDateTime.now(clock);
     Optional<ZonedDateTime> nextExecution = ExecutionTime.forCron(cron).nextExecution(now);
-    nextExecution.ifPresent(next -> log.info("Next execution time: {}.", next));
+    nextExecution.ifPresent(next -> log.debug("Next execution time: {}.", next));
     return nextExecution.map(next -> Duration.between(now, next));
   }
 }
