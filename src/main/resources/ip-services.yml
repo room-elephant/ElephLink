@@ -1,5 +1,0 @@
-services:
-  - https://api.ipify.org
-  - https://ipv4.icanhazip.com
-  - https://ipinfo.io/ip
-timeout-in-seconds: 1
