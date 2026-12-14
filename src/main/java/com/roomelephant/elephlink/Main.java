@@ -56,7 +56,7 @@ public class Main {
 
       ConfigLoader<IpServiceConfig> ipServicesLoader = new IpServiceConfigurationLoader();
       IpServiceConfig ipConfig = ipServicesLoader.load(parameters.get(IP_LIST_CONFIGURATION_FILE.key()));
-      IpService ipServiceImpl = new IpServiceImpl(ipConfig);
+      IpService ipServiceImpl = new IpServiceImpl(ipConfig, httpClient);
 
       core = new Core(dnsRecordsConfig, dnsService, ipServiceImpl, taskManager);
     } catch (Exception e) {
