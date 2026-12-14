@@ -15,7 +15,7 @@
         <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
         <puppycrawl.version>14.5.0</puppycrawl.version>
         <assembly.plugin.version>3.8.0</assembly.plugin.version>
-        <surefire.plugin.version>3.6.1</surefire.plugin.version>
+        <surefire.plugin.version>3.7.0</surefire.plugin.version>
         <dependency.plugin.version>3.11.0</dependency.plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
         <argLine></argLine>
