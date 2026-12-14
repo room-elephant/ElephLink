@@ -42,6 +42,10 @@ public class CloudFlareService implements DnsService {
     String requestUrl = String.format(LIST_RECORDS, cloudflareConfig.zoneIdentifier(), A, recordName);
     DnsRecordsResponse response = client.get(requestUrl, headers, DnsRecordsResponse.class);
 
+    if (!response.isSuccess()) {
+      throw new IllegalArgumentException(
+          "Cloudflare refused to list record '" + recordName + "': " + response.describeErrors() + ".");
+    }
     if (response.getResult() == null || response.getResult().isEmpty()) {
       return Optional.empty();
     }
@@ -63,7 +67,11 @@ public class CloudFlareService implements DnsService {
 
     UpdateRecordResponse response = client.patch(requestUrl, headers, dnsRecord, UpdateRecordResponse.class);
 
-    return response.isSuccess();
+    if (!response.isSuccess()) {
+      log.warn("Cloudflare refused to update record '{}': {}.", dnsRecord.getName(), response.describeErrors());
+      return false;
+    }
+    return true;
   }
 
   private Map<String, String> getAuthHeaders() {

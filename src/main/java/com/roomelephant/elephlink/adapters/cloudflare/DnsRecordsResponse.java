@@ -7,10 +7,10 @@ import lombok.Setter;
 import lombok.ToString;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-@ToString
+@ToString(callSuper = true)
 @Getter
 @Setter
-class DnsRecordsResponse {
+class DnsRecordsResponse extends CfResponse {
   private List<RecordResponse> result;
 
   @ToString
