@@ -6,9 +6,23 @@ import static com.roomelephant.elephlink.infra.config.loaders.CloudflareConfigur
 import static com.roomelephant.elephlink.infra.config.loaders.CloudflareConfigurationLoader.CloudflareProperties.ZONE_IDENTIFIER;
 
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
+import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 public class CloudflareConfigurationLoader extends BaseConfigurationLoader<CloudflareConfig> {
+  private static final List<EnvVariable> ENV_VARIABLES = List.of(
+      EnvVariable.text("ELEPHLINK_CLOUDFLARE_EMAIL", EMAIL.key()),
+      EnvVariable.text("ELEPHLINK_CLOUDFLARE_KEY", KEY.key()),
+      EnvVariable.text("ELEPHLINK_CLOUDFLARE_ZONE_ID", ZONE_IDENTIFIER.key()));
+
+  public CloudflareConfigurationLoader() {
+    this(System::getenv);
+  }
+
+  CloudflareConfigurationLoader(UnaryOperator<String> env) {
+    super(env);
+  }
 
   @Override
   protected CloudflareConfig convert(Map<String, Object> ymlConfig) {
@@ -22,6 +36,11 @@ public class CloudflareConfigurationLoader extends BaseConfigurationLoader<Cloud
   @Override
   protected String getFileName() {
     return CLOUDFLARE_FILE.key();
+  }
+
+  @Override
+  protected List<EnvVariable> getEnvVariables() {
+    return ENV_VARIABLES;
   }
 
   enum CloudflareProperties {

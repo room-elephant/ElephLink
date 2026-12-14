@@ -6,10 +6,23 @@ import static com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigura
 
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServiceConfig> {
   private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
+  private static final List<EnvVariable> ENV_VARIABLES = List.of(
+      EnvVariable.list("ELEPHLINK_IP_SERVICES", IP_SERVICES.key()),
+      EnvVariable.seconds("ELEPHLINK_IP_TIMEOUT_SECONDS", TIMEOUT.key()));
+
+  public IpServiceConfigurationLoader() {
+    this(System::getenv);
+  }
+
+  IpServiceConfigurationLoader(UnaryOperator<String> env) {
+    super(env);
+  }
 
   @Override
   protected IpServiceConfig convert(Map<String, Object> ymlConfig) {
@@ -22,6 +35,11 @@ public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServ
   @Override
   protected String getFileName() {
     return IP_SERVICES_FILE.key();
+  }
+
+  @Override
+  protected List<EnvVariable> getEnvVariables() {
+    return ENV_VARIABLES;
   }
 
   public enum IpServicesProperties {
