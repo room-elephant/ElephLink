@@ -37,7 +37,7 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
       try {
         Path jarDir = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         configPath = jarDir.resolve(path);
-      } catch (URISyntaxException e) {
+      } catch (URISyntaxException _) {
         configPath = fileNamePath;
       }
     }
@@ -118,14 +118,12 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
   }
 
   protected static String getRequiredString(Map<String, Object> ymlConfig, String key) {
-    Object raw = ymlConfig.get(key);
-    if (raw == null || (raw instanceof String text && text.isBlank())) {
-      throw new IllegalArgumentException("'" + key + "' is required.");
-    }
-    if (!(raw instanceof String text)) {
-      throw new IllegalArgumentException("'" + key + "' must be a text value. Put it in quotes.");
-    }
-    return text;
+    return switch (ymlConfig.get(key)) {
+      case null -> throw new IllegalArgumentException("'" + key + "' is required.");
+      case String text when text.isBlank() -> throw new IllegalArgumentException("'" + key + "' is required.");
+      case String text -> text;
+      default -> throw new IllegalArgumentException("'" + key + "' must be a text value. Put it in quotes.");
+    };
   }
 
   protected static Duration getDuration(Map<String, Object> ymlConfig, String key, Duration defaultValue) {
@@ -134,10 +132,11 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
       log.info("'{}' not set, using default of {} seconds.", key, defaultValue.toSeconds());
       return defaultValue;
     }
-    if (!(raw instanceof Integer || raw instanceof Long) || ((Number) raw).longValue() <= 0) {
-      throw new IllegalArgumentException(
+    return switch (raw) {
+      case Integer seconds when seconds > 0 -> Duration.ofSeconds(seconds);
+      case Long seconds when seconds > 0 -> Duration.ofSeconds(seconds);
+      default -> throw new IllegalArgumentException(
           "'" + key + "' must be a positive whole number of seconds, got: " + raw);
-    }
-    return Duration.ofSeconds(((Number) raw).longValue());
+    };
   }
 }

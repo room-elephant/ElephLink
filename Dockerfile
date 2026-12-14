@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:25-jre-noble
 
 RUN groupadd -r elephlinkGroup \
     && useradd -r -g elephlinkGroup elephlinkUser

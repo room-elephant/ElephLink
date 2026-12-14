@@ -92,7 +92,7 @@ class CfRequest {
   private String describeErrors(String body) {
     try {
       return objectMapper.readValue(body, UpdateRecordResponse.class).describeErrors();
-    } catch (JsonProcessingException e) {
+    } catch (JsonProcessingException _) {
       return "response was not JSON";
     }
   }

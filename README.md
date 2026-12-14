@@ -199,7 +199,7 @@ wget https://github.com/Room-Elephant/ElephLink/releases/download/v1.0.1/elephli
 
 2. **Run the Application**
 
-Requires Java 21 or higher.
+Requires Java 25 or higher.
 
 ```bash
 java -jar elephlink-1.0.1.jar \

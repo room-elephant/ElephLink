@@ -34,7 +34,7 @@ public class IpServiceImpl implements IpService {
           .timeout(config.timeout())
           .GET()
           .build()).toList();
-    } catch (Exception e) {
+    } catch (Exception _) {
       return false;
     }
     return true;

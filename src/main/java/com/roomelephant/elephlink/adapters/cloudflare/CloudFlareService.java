@@ -44,7 +44,7 @@ public class CloudFlareService implements DnsService {
   @Override
   public Optional<DnsRecord> getDnsRecord(String recordName) {
     Map<String, String> headers = getAuthHeaders();
-    String requestUrl = String.format(LIST_RECORDS, cloudflareConfig.zoneIdentifier(), A,
+    String requestUrl = LIST_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), A,
         URLEncoder.encode(recordName, StandardCharsets.UTF_8));
     DnsRecordsResponse response = client.get(requestUrl, headers, DnsRecordsResponse.class);
 
@@ -74,7 +74,7 @@ public class CloudFlareService implements DnsService {
   @Override
   public boolean updateRecord(DnsRecord dnsRecord) {
     Map<String, String> headers = getAuthHeaders();
-    String requestUrl = String.format(UPDATE_RECORDS, cloudflareConfig.zoneIdentifier(), dnsRecord.id());
+    String requestUrl = UPDATE_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), dnsRecord.id());
 
     UpdateRecordResponse response = client.patch(requestUrl, headers, dnsRecord, UpdateRecordResponse.class);
 
