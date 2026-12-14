@@ -18,18 +18,20 @@ import org.slf4j.LoggerFactory;
 public class CronScheduler {
   private static final Logger log = LoggerFactory.getLogger(CronScheduler.class);
 
-  private final Cron cron;
+  private final String expression;
+  private final ExecutionTime executionTime;
   private final Clock clock;
   private final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1);
 
   public CronScheduler(Cron cron, Clock clock) {
-    this.cron = cron;
+    this.expression = cron.asString();
+    this.executionTime = ExecutionTime.forCron(cron);
     this.clock = clock;
     executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
   }
 
   public void start(Runnable task) {
-    log.info("Running now, then on the schedule '{}'.", cron.asString());
+    log.info("Running now, then on the schedule '{}'.", expression);
     schedule(task, Duration.ZERO);
   }
 
@@ -66,7 +68,7 @@ public class CronScheduler {
     Optional<Duration> delay = delayUntilNextRun();
     if (delay.isEmpty()) {
       log.error("Cron expression '{}' has no next execution time. No further updates will run; stopping.",
-          cron.asString());
+          expression);
       executor.shutdown();
       return;
     }
@@ -79,7 +81,7 @@ public class CronScheduler {
    */
   Optional<Duration> delayUntilNextRun() {
     ZonedDateTime now = ZonedDateTime.now(clock);
-    Optional<ZonedDateTime> nextExecution = ExecutionTime.forCron(cron).nextExecution(now);
+    Optional<ZonedDateTime> nextExecution = executionTime.nextExecution(now);
     nextExecution.ifPresent(next -> log.debug("Next execution time: {}.", next));
     return nextExecution.map(next -> Duration.between(now, next));
   }
