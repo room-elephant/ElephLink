@@ -4,6 +4,7 @@ changelog:
     labels:
       - ignore-for-release
       - java
+      - github_actions
   categories:
     - title: 🚀 Enhancements
       labels:
