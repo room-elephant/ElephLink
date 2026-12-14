@@ -1,7 +1,5 @@
 package com.roomelephant.elephlink.adapters.cloudflare;
 
-import static com.roomelephant.elephlink.adapters.cloudflare.DnsRecordsResponse.DnsRecordType.A;
-
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.DnsService;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
@@ -17,7 +15,7 @@ import org.slf4j.LoggerFactory;
 public class CloudFlareService implements DnsService {
   private static final Logger log = LoggerFactory.getLogger(CloudFlareService.class);
 
-  private static final String LIST_RECORDS = "/zones/%s/dns_records?type=%s&name=%s";
+  private static final String LIST_RECORDS = "/zones/%s/dns_records?type=A&name=%s";
   private static final String UPDATE_RECORDS = "/zones/%s/dns_records/%s";
 
   private final CloudflareConfig cloudflareConfig;
@@ -32,7 +30,7 @@ public class CloudFlareService implements DnsService {
 
   @Override
   public Optional<DnsRecord> getDnsRecord(String recordName) {
-    String requestUrl = LIST_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), A,
+    String requestUrl = LIST_RECORDS.formatted(cloudflareConfig.zoneIdentifier(),
         URLEncoder.encode(recordName, StandardCharsets.UTF_8));
     DnsRecordsResponse response = client.get(requestUrl, authHeaders, DnsRecordsResponse.class);
 
@@ -50,20 +48,15 @@ public class CloudFlareService implements DnsService {
     }
 
     DnsRecordsResponse.RecordResponse rawDnsRecord = records.getFirst();
-    return Optional.of(new DnsRecord(
-        rawDnsRecord.id(),
-        DnsRecord.Type.valueOf(rawDnsRecord.type().name()),
-        rawDnsRecord.name(),
-        rawDnsRecord.content(),
-        rawDnsRecord.ttl()
-    ));
+    return Optional.of(new DnsRecord(rawDnsRecord.id(), rawDnsRecord.name(), rawDnsRecord.content()));
   }
 
   @Override
   public boolean updateRecord(DnsRecord dnsRecord) {
     String requestUrl = UPDATE_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), dnsRecord.id());
 
-    UpdateRecordResponse response = client.patch(requestUrl, authHeaders, dnsRecord, UpdateRecordResponse.class);
+    UpdateRecordResponse response = client.patch(requestUrl, authHeaders, Map.of("content", dnsRecord.content()),
+        UpdateRecordResponse.class);
 
     if (!response.success()) {
       log.warn("Cloudflare refused to update record '{}': {}.", dnsRecord.name(), response.describeErrors());

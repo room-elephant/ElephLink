@@ -13,12 +13,8 @@ record DnsRecordsResponse(
   @JsonIgnoreProperties(ignoreUnknown = true)
   record RecordResponse(
       String id,
-      DnsRecordType type,
       String name,
-      String content,
-      int ttl
+      String content
   ) {
   }
-
-  enum DnsRecordType { A }
 }

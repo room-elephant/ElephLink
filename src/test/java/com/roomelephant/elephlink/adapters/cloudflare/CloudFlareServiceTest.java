@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
@@ -69,7 +68,7 @@ class CloudFlareServiceTest {
 
     Optional<DnsRecord> found = service.getDnsRecord("home.example.com");
 
-    assertEquals(Optional.of(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "1.1.1.1", 1)), found);
+    assertEquals(Optional.of(new DnsRecord("rec-1", "home.example.com", "1.1.1.1")), found);
   }
 
   @ParameterizedTest
@@ -117,25 +116,22 @@ class CloudFlareServiceTest {
   void updateRecordPatchesById() throws Exception {
     answer("{\"success\":true,\"errors\":[],\"result\":" + RECORD + "}");
 
-    boolean updated = service.updateRecord(
-        new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "2.2.2.2", 1));
+    boolean updated = service.updateRecord(new DnsRecord("rec-1", "home.example.com", "2.2.2.2"));
 
     assertTrue(updated);
     HttpRequest request = sentRequest();
     assertEquals("PATCH", request.method());
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records/rec-1"), request.uri());
     assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
-    JsonNode body = new ObjectMapper().readTree(bodyOf(request));
-    assertEquals("2.2.2.2", body.get("content").asText());
-    assertEquals("A", body.get("type").asText());
-    assertEquals("home.example.com", body.get("name").asText());
+    ObjectMapper json = new ObjectMapper();
+    assertEquals(json.readTree("{\"content\":\"2.2.2.2\"}"), json.readTree(bodyOf(request)));
   }
 
   @Test
   void updateRecordRefusedReturnsFalse() throws Exception {
     answer("{\"success\":false,\"errors\":[{\"code\":9005,\"message\":\"Content invalid\"}]}");
 
-    assertFalse(service.updateRecord(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "2.2.2.2", 1)));
+    assertFalse(service.updateRecord(new DnsRecord("rec-1", "home.example.com", "2.2.2.2")));
   }
 
   private static String list(String records) {

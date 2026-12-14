@@ -30,8 +30,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class CoreTest {
   private static final String A = "a.example.com";
   private static final String B = "b.example.com";
-  private static final DnsRecord RECORD_A = new DnsRecord("id-a", DnsRecord.Type.A, A, "1.1.1.1", 1);
-  private static final DnsRecord RECORD_B = new DnsRecord("id-b", DnsRecord.Type.A, B, "1.1.1.1", 1);
+  private static final DnsRecord RECORD_A = new DnsRecord("id-a", A, "1.1.1.1");
+  private static final DnsRecord RECORD_B = new DnsRecord("id-b", B, "1.1.1.1");
 
   @Mock
   private DnsService dnsService;
