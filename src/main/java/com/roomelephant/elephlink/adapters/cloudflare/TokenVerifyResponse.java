@@ -8,8 +8,7 @@ import lombok.Setter;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Getter
 @Setter
-class TokenVerifyResponse {
-  private boolean success;
+class TokenVerifyResponse extends CfResponse {
   private Result result;
 
   @JsonIgnoreProperties(ignoreUnknown = true)

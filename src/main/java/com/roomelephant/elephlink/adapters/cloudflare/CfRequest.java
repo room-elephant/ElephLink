@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 class CfRequest {
   private static final String BASE_URL = "https://api.cloudflare.com/client/v4";
   private static final ObjectMapper objectMapper = new ObjectMapper();
+  private static final int UNAUTHORIZED = 401;
+  private static final int FORBIDDEN = 403;
   private static final int TOO_MANY_REQUESTS = 429;
   private static final int SERVER_ERROR = 500;
 
@@ -73,11 +75,23 @@ class CfRequest {
     if (status == TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
       throw new RequestFailedException("Request to " + url + " failed with HTTP status " + status + ".");
     }
+    if (status == UNAUTHORIZED || status == FORBIDDEN) {
+      throw new IllegalArgumentException("Cloudflare rejected the credentials for " + url + " (HTTP " + status + "): "
+          + describeErrors(response.body()) + ". Check the token, email and zone identifier.");
+    }
 
     try {
       return objectMapper.readValue(response.body(), clazz);
     } catch (JsonProcessingException e) {
       throw new RequestFailedException("Failed to parse " + clazz.getName() + " response.", e);
+    }
+  }
+
+  private String describeErrors(String body) {
+    try {
+      return objectMapper.readValue(body, CfResponse.class).describeErrors();
+    } catch (JsonProcessingException e) {
+      return "response was not JSON";
     }
   }
 }
