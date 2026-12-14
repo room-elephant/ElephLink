@@ -87,8 +87,10 @@ ElephLink is configured only with environment variables.
 | `ELEPHLINK_CRON_EXPRESSION`          | no       | `*/5 * * * *`                                                              | UNIX cron expression for the update schedule. The default runs every 5 minutes. |
 | `ELEPHLINK_DNS_TIMEOUT_SECONDS`      | no       | `5`                                                                        | Timeout for requesting and updating DNS records.                                                                                                                            |
 | `ELEPHLINK_REFRESH_INTERVAL_SECONDS` | no       | `3600`                                                                     | How often to re-check the records in Cloudflare when the external IP has not changed. This corrects changes made in the dashboard. Records are always checked when the IP changes. |
-| `ELEPHLINK_IP_SERVICES`              | no       | `https://api.ipify.org,https://ipv4.icanhazip.com,https://ipinfo.io/ip`   | Comma-separated web services that return your public IP address as plain text. ElephLink tries them in order until one succeeds.                                          |
+| `ELEPHLINK_IP_SERVICES`              | no       | `https://api.ipify.org, https://ipv4.icanhazip.com, https://ipinfo.io/ip`   | Comma-separated web services that return your public IP address as plain text. ElephLink tries them in order until one succeeds.                                          |
 | `ELEPHLINK_IP_TIMEOUT_SECONDS`       | no       | `5`                                                                        | Timeout for requesting the external IP.                                                                                                                                     |
+
+Any variable can also be read from a file by adding `_FILE` to its name, e.g. `ELEPHLINK_CLOUDFLARE_KEY_FILE=/run/secrets/cloudflare_key`.
 
 A quick guide to cron expressions:
 
@@ -101,28 +103,6 @@ A quick guide to cron expressions:
  │ │ │ │ │
  │ │ │ │ │
  * * * * *
-```
-
-#### Secrets
-
-Values set in environment variables are visible to anyone who can inspect the container. To keep a value such as the
-API key out of them, add `_FILE` to the variable's name and give the path of a file that holds the value, such as a
-[Docker secret](https://docs.docker.com/compose/how-tos/use-secrets/):
-
-```yml
-services:
-  elephlink:
-    image: roomelephant/elephlink:latest
-    environment:
-      ELEPHLINK_CLOUDFLARE_KEY_FILE: /run/secrets/cloudflare_key
-      ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
-      ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com
-    secrets:
-      - cloudflare_key
-
-secrets:
-  cloudflare_key:
-    file: ./cloudflare_key.txt
 ```
 
 ### Build locally
