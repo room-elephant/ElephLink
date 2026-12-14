@@ -80,19 +80,8 @@ class CoreTest {
   }
 
   @Test
-  void validateRejectsInvalidToken() {
-    when(ipService.init()).thenReturn(true);
-    when(dnsService.init()).thenReturn(false);
-
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, core::validateConfigurations);
-
-    assertEquals("DNS service token is not valid.", e.getMessage());
-  }
-
-  @Test
   void validateRejectsMissingRecord() {
     when(ipService.init()).thenReturn(true);
-    when(dnsService.init()).thenReturn(true);
     when(dnsService.getDnsRecord(A)).thenReturn(Optional.of(RECORD_A));
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.empty());
 
@@ -104,7 +93,6 @@ class CoreTest {
   @Test
   void validatePassesWhenEverythingExists() {
     when(ipService.init()).thenReturn(true);
-    when(dnsService.init()).thenReturn(true);
     when(dnsService.getDnsRecord(anyString())).thenReturn(Optional.of(RECORD_A));
 
     core.validateConfigurations();
@@ -117,7 +105,7 @@ class CoreTest {
   void validatePropagatesRequestFailed() {
     RequestFailedException unreachable = new RequestFailedException("offline");
     when(ipService.init()).thenReturn(true);
-    when(dnsService.init()).thenThrow(unreachable);
+    when(dnsService.getDnsRecord(A)).thenThrow(unreachable);
 
     assertSame(unreachable, assertThrows(RequestFailedException.class, core::validateConfigurations));
   }

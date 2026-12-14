@@ -46,36 +46,12 @@ class CloudFlareServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CloudFlareService(new CloudflareConfig("me@example.com", "secret-key", "zone-1"),
+    service = new CloudFlareService(new CloudflareConfig("secret-key", "zone-1"),
         Duration.ofSeconds(3), httpClient, "https://cf.test/v4");
   }
 
   @Test
-  void initSendsBearerToken() throws Exception {
-    answer("{\"success\":true,\"errors\":[],\"result\":{\"id\":\"t\",\"status\":\"active\"}}");
-
-    assertTrue(service.init());
-
-    HttpRequest request = sentRequest();
-    assertEquals(URI.create("https://cf.test/v4/user/tokens/verify"), request.uri());
-    assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {
-      "{\"success\":true,\"errors\":[],\"result\":{\"status\":\"disabled\"}}",
-      "{\"success\":true,\"errors\":[],\"result\":{\"status\":\"expired\"}}",
-      "{\"success\":false,\"errors\":[],\"result\":{\"status\":\"active\"}}",
-      "{\"success\":true,\"errors\":[],\"result\":null}"
-  })
-  void initFalseForUnusableToken(String body) throws Exception {
-    answer(body);
-
-    assertFalse(service.init());
-  }
-
-  @Test
-  void getDnsRecordEncodesNameAndSendsEmail() throws Exception {
+  void getDnsRecordEncodesNameAndSendsBearerToken() throws Exception {
     answer(list(""));
 
     service.getDnsRecord("a b.example.com");
@@ -83,8 +59,8 @@ class CloudFlareServiceTest {
     HttpRequest request = sentRequest();
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records?type=A&name=a+b.example.com"),
         request.uri());
-    assertEquals(List.of("me@example.com"), request.headers().allValues("X-Auth-Email"));
     assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
+    assertEquals(List.of(), request.headers().allValues("X-Auth-Email"));
   }
 
   @Test
@@ -148,7 +124,7 @@ class CloudFlareServiceTest {
     HttpRequest request = sentRequest();
     assertEquals("PATCH", request.method());
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records/rec-1"), request.uri());
-    assertEquals(List.of("me@example.com"), request.headers().allValues("X-Auth-Email"));
+    assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
     JsonNode body = new ObjectMapper().readTree(bodyOf(request));
     assertEquals("2.2.2.2", body.get("content").asText());
     assertEquals("A", body.get("type").asText());

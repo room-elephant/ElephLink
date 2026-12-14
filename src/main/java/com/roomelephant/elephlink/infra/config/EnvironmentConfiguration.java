@@ -13,7 +13,6 @@ import java.util.function.UnaryOperator;
  * <p>Each method throws {@link IllegalArgumentException}, naming the variable, if a setting is missing or invalid.</p>
  */
 public class EnvironmentConfiguration {
-  static final String CLOUDFLARE_EMAIL = "ELEPHLINK_CLOUDFLARE_EMAIL";
   static final String CLOUDFLARE_KEY = "ELEPHLINK_CLOUDFLARE_KEY";
   static final String CLOUDFLARE_ZONE_ID = "ELEPHLINK_CLOUDFLARE_ZONE_ID";
   static final String DNS_RECORDS = "ELEPHLINK_DNS_RECORDS";
@@ -43,7 +42,6 @@ public class EnvironmentConfiguration {
 
   public CloudflareConfig cloudflare() {
     return new CloudflareConfig(
-        env.requiredText(CLOUDFLARE_EMAIL),
         env.requiredText(CLOUDFLARE_KEY),
         env.requiredText(CLOUDFLARE_ZONE_ID));
   }

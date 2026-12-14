@@ -1,7 +1,6 @@
 package com.roomelephant.elephlink.adapters.cloudflare;
 
 import static com.roomelephant.elephlink.adapters.cloudflare.DnsRecordsResponse.DnsRecordType.A;
-import static com.roomelephant.elephlink.adapters.cloudflare.TokenVerifyResponse.Status.ACTIVE;
 
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.DnsService;
@@ -19,36 +18,25 @@ import org.slf4j.LoggerFactory;
 public class CloudFlareService implements DnsService {
   private static final Logger log = LoggerFactory.getLogger(CloudFlareService.class);
 
-  private static final String TOKEN_VALIDATION_URL = "/user/tokens/verify";
   private static final String LIST_RECORDS = "/zones/%s/dns_records?type=%s&name=%s";
   private static final String UPDATE_RECORDS = "/zones/%s/dns_records/%s";
-  private static final String BEARER = "Bearer ";
-  private static final String AUTHORIZATION = "Authorization";
-  private static final String X_AUTH_EMAIL = "X-Auth-Email";
 
   private final CloudflareConfig cloudflareConfig;
   private final CfRequest client;
+  private final Map<String, String> authHeaders;
 
   public CloudFlareService(CloudflareConfig cloudflareConfig, Duration timeout, HttpClient httpClient,
                            String baseUrl) {
     this.cloudflareConfig = cloudflareConfig;
     this.client = new CfRequest(httpClient, baseUrl, timeout);
-  }
-
-  @Override
-  public boolean init() {
-    Map<String, String> headers = Map.of(AUTHORIZATION, BEARER + cloudflareConfig.key());
-    TokenVerifyResponse response = client.get(TOKEN_VALIDATION_URL, headers, TokenVerifyResponse.class);
-
-    return response.success() && response.result() != null && ACTIVE.equals(response.result().status());
+    this.authHeaders = Map.of("Authorization", "Bearer " + cloudflareConfig.key());
   }
 
   @Override
   public Optional<DnsRecord> getDnsRecord(String recordName) {
-    Map<String, String> headers = getAuthHeaders();
     String requestUrl = LIST_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), A,
         URLEncoder.encode(recordName, StandardCharsets.UTF_8));
-    DnsRecordsResponse response = client.get(requestUrl, headers, DnsRecordsResponse.class);
+    DnsRecordsResponse response = client.get(requestUrl, authHeaders, DnsRecordsResponse.class);
 
     if (!response.success()) {
       throw new IllegalArgumentException(
@@ -75,20 +63,14 @@ public class CloudFlareService implements DnsService {
 
   @Override
   public boolean updateRecord(DnsRecord dnsRecord) {
-    Map<String, String> headers = getAuthHeaders();
     String requestUrl = UPDATE_RECORDS.formatted(cloudflareConfig.zoneIdentifier(), dnsRecord.id());
 
-    UpdateRecordResponse response = client.patch(requestUrl, headers, dnsRecord, UpdateRecordResponse.class);
+    UpdateRecordResponse response = client.patch(requestUrl, authHeaders, dnsRecord, UpdateRecordResponse.class);
 
     if (!response.success()) {
       log.warn("Cloudflare refused to update record '{}': {}.", dnsRecord.name(), response.describeErrors());
       return false;
     }
     return true;
-  }
-
-  private Map<String, String> getAuthHeaders() {
-    return Map.of(AUTHORIZATION, BEARER + cloudflareConfig.key(),
-        X_AUTH_EMAIL, cloudflareConfig.email());
   }
 }

@@ -16,18 +16,15 @@ class EnvironmentConfigurationTest {
   @Test
   void loadsCloudflare() {
     Map<String, String> env = Map.of(
-        "ELEPHLINK_CLOUDFLARE_EMAIL", "a@b.c",
         "ELEPHLINK_CLOUDFLARE_KEY", "key",
         "ELEPHLINK_CLOUDFLARE_ZONE_ID", "zone");
 
-    assertEquals(new CloudflareConfig("a@b.c", "key", "zone"), configuration(env).cloudflare());
+    assertEquals(new CloudflareConfig("key", "zone"), configuration(env).cloudflare());
   }
 
   @Test
   void missingCloudflareSettingNamesTheVariable() {
-    EnvironmentConfiguration configuration = configuration(Map.of(
-        "ELEPHLINK_CLOUDFLARE_EMAIL", "a@b.c",
-        "ELEPHLINK_CLOUDFLARE_KEY", "key"));
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CLOUDFLARE_KEY", "key"));
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::cloudflare);
 

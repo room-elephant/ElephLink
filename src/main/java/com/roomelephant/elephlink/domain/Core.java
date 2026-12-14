@@ -51,11 +51,6 @@ public class Core {
   }
 
   private void initializeDnsService() {
-    boolean hasInitiated = dnsService.init();
-    if (!hasInitiated) {
-      throw new IllegalArgumentException("DNS service token is not valid.");
-    }
-
     for (String dnsRecord : dnsRecordsConfig.records()) {
       Optional<DnsRecord> cfDnsRecord = dnsService.getDnsRecord(dnsRecord);
       if (cfDnsRecord.isEmpty()) {

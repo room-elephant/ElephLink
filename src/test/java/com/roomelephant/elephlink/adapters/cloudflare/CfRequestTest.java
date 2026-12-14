@@ -99,7 +99,7 @@ class CfRequestTest {
         () -> cfRequest.get("/p", Map.of(), Body.class));
 
     assertTrue(e.getMessage().contains("Authentication error (code 10000)"), e.getMessage());
-    assertTrue(e.getMessage().contains("Check the token, email and zone identifier"), e.getMessage());
+    assertTrue(e.getMessage().contains("Check the API token and the zone identifier"), e.getMessage());
   }
 
   @Test

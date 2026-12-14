@@ -82,7 +82,7 @@ class CfRequest {
     }
     if (status == UNAUTHORIZED || status == FORBIDDEN) {
       throw new IllegalArgumentException("Cloudflare rejected the credentials for " + url + " (HTTP " + status + "): "
-          + describeErrors(response.body()) + ". Check the token, email and zone identifier.");
+          + describeErrors(response.body()) + ". Check the API token and the zone identifier.");
     }
 
     try {
