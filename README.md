@@ -55,7 +55,6 @@ docker run \
   -e ELEPHLINK_CLOUDFLARE_KEY=YOUR_CLOUDFLARE_API_TOKEN \
   -e ELEPHLINK_CLOUDFLARE_ZONE_ID=YOUR_ZONE_ID \
   -e ELEPHLINK_DNS_RECORDS=subdomain.yourdomain.com,another.yourdomain.com \
-  -e JAVA_OPTS=-Xmx15m \
   roomelephant/elephlink:latest
 ```
 
@@ -70,7 +69,6 @@ services:
       ELEPHLINK_CLOUDFLARE_KEY: YOUR_CLOUDFLARE_API_TOKEN
       ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
       ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com,another.yourdomain.com
-      JAVA_OPTS: -Xmx15m
 ```
 
 The application validates your configuration, verifies the DNS records in Cloudflare and starts the update schedule.
@@ -85,10 +83,10 @@ ElephLink is configured only with environment variables.
 | `ELEPHLINK_CLOUDFLARE_ZONE_ID`       | yes      |                                                                            | The Zone ID of your domain, found on the "Overview" page in the Cloudflare dashboard.                                                                                       |
 | `ELEPHLINK_DNS_RECORDS`              | yes      |                                                                            | Comma-separated DNS records to keep updated.                                                                                                                                |
 | `ELEPHLINK_CRON_EXPRESSION`          | no       | `*/5 * * * *`                                                              | UNIX cron expression for the update schedule. The default runs every 5 minutes. |
-| `ELEPHLINK_DNS_TIMEOUT_SECONDS`      | no       | `1`                                                                        | Timeout for requesting and updating DNS records.                                                                                                                            |
+| `ELEPHLINK_DNS_TIMEOUT_SECONDS`      | no       | `5`                                                                        | Timeout for requesting and updating DNS records.                                                                                                                            |
 | `ELEPHLINK_REFRESH_INTERVAL_SECONDS` | no       | `3600`                                                                     | How often to re-check the records in Cloudflare when the external IP has not changed. This corrects changes made in the dashboard. Records are always checked when the IP changes. |
 | `ELEPHLINK_IP_SERVICES`              | no       | `https://api.ipify.org,https://ipv4.icanhazip.com,https://ipinfo.io/ip`   | Comma-separated web services that return your public IP address as plain text. ElephLink tries them in order until one succeeds.                                          |
-| `ELEPHLINK_IP_TIMEOUT_SECONDS`       | no       | `1`                                                                        | Timeout for requesting the external IP.                                                                                                                                     |
+| `ELEPHLINK_IP_TIMEOUT_SECONDS`       | no       | `5`                                                                        | Timeout for requesting the external IP.                                                                                                                                     |
 
 A quick guide to cron expressions:
 
@@ -159,6 +157,8 @@ Use IntelliJ configuration [.run/Main.run.xml](.run/Main.run.xml) to run locally
 [environment variables](#configuration) to it. Or use the commands provided above.
 
 3. **Build the Docker image**
+
+The image builds the application itself, so it does not need step 1.
 
 ```bash
 docker build -t elephlink .

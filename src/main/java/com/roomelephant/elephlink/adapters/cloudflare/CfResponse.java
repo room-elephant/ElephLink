@@ -7,8 +7,14 @@ import java.util.stream.Collectors;
  * Fields shared by every Cloudflare API response.
  */
 public interface CfResponse {
+  /**
+   * Whether Cloudflare carried out the request.
+   */
   boolean success();
 
+  /**
+   * The reasons Cloudflare gave for refusing the request, or null if it sent none.
+   */
   List<CfError> errors();
 
   /**

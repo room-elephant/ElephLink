@@ -19,3 +19,15 @@ jobs:
           cache: maven
       - name: Build with Maven
         run: mvn -B clean verify
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Docker image
+        run: docker build -t elephlink .
+      - name: Start the image without configuration
+        run: |
+          output=$(docker run --rm elephlink 2>&1 || true)
+          echo "$output"
+          echo "$output" | grep -q "Invalid configuration"

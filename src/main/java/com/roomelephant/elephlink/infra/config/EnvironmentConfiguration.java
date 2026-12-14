@@ -37,7 +37,7 @@ public class EnvironmentConfiguration {
       "https://ipv4.icanhazip.com",
       "https://ipinfo.io/ip");
   static final String DEFAULT_CRON_EXPRESSION = "*/5 * * * *";
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
+  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(5);
   private static final Duration DEFAULT_REFRESH_INTERVAL = Duration.ofHours(1);
   private static final CronParser CRON_PARSER =
       new CronParser(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX));
