@@ -17,6 +17,8 @@ import org.slf4j.LoggerFactory;
 public class HttpIpService implements IpService {
   private static final Logger log = LoggerFactory.getLogger(HttpIpService.class);
 
+  private static final int OK = 200;
+  private static final int MULTIPLE_CHOICES = 300;
   private static final Pattern ipv4Pattern = Pattern.compile("^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$");
 
   private final HttpClient httpClient;
@@ -43,10 +45,17 @@ public class HttpIpService implements IpService {
         continue;
       }
 
+      int status = response.statusCode();
+      if (status < OK || status >= MULTIPLE_CHOICES) {
+        log.warn("{} answered with HTTP status {}.", request.uri(), status);
+        continue;
+      }
+
       String ip = response.body().trim();
       if (ipv4Pattern.matcher(ip).matches()) {
         return Optional.of(ip);
       }
+      log.warn("{} did not answer with an IPv4 address.", request.uri());
     }
 
     return Optional.empty();
@@ -56,8 +65,9 @@ public class HttpIpService implements IpService {
     try {
       return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
-      log.debug("Request to '{}' took more than the defined timeout of '{}' seconds.", request.uri(),
-          request.timeout().map(Duration::toSeconds).orElse(null), e);
+      log.warn("{} did not answer within {} seconds.", request.uri(),
+          request.timeout().map(Duration::toSeconds).orElse(null));
+      log.debug("Request to '{}' timed out.", request.uri(), e);
       return null;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();

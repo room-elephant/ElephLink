@@ -3,11 +3,16 @@ package com.roomelephant.elephlink.adapters.ipservice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.io.IOException;
 import java.net.URI;
@@ -18,6 +23,7 @@ import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +34,7 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 
 @ExtendWith(MockitoExtension.class)
 class HttpIpServiceTest {
@@ -35,11 +42,20 @@ class HttpIpServiceTest {
   private HttpClient httpClient;
 
   private HttpIpService ipService;
+  private final Logger logger = (Logger) LoggerFactory.getLogger(HttpIpService.class);
+  private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
 
   @BeforeEach
   void setUp() {
     ipService = new HttpIpService(new IpServiceConfig(
         List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
+    logs.start();
+    logger.addAppender(logs);
+  }
+
+  @AfterEach
+  void tearDown() {
+    logger.detachAppender(logs);
   }
 
   @Test
@@ -71,6 +87,44 @@ class HttpIpServiceTest {
     answer("ip2.test", "5.6.7.8");
 
     assertEquals(Optional.of("5.6.7.8"), ipService.fetchCurrentIp());
+  }
+
+  @Test
+  void warnsWhenBodyIsNotAnIpv4Address() throws Exception {
+    answer("ip1.test", "2001:db8::1");
+    answer("ip2.test", "5.6.7.8");
+
+    ipService.fetchCurrentIp();
+
+    assertEquals(List.of("https://ip1.test did not answer with an IPv4 address."), warnings());
+  }
+
+  @Test
+  void skipsAndWarnsOnErrorStatus() throws Exception {
+    answer("ip1.test", 500, "1.2.3.4");
+    answer("ip2.test", "5.6.7.8");
+
+    assertEquals(Optional.of("5.6.7.8"), ipService.fetchCurrentIp());
+    assertEquals(List.of("https://ip1.test answered with HTTP status 500."), warnings());
+  }
+
+  @Test
+  void warnsOnTimeout() throws Exception {
+    fail("ip1.test", new HttpTimeoutException("timed out"));
+    answer("ip2.test", "5.6.7.8");
+
+    ipService.fetchCurrentIp();
+
+    assertEquals(List.of("https://ip1.test did not answer within 2 seconds."), warnings());
+  }
+
+  @Test
+  void noWarningWhenFirstServiceAnswers() throws Exception {
+    answer("ip1.test", "1.2.3.4");
+
+    ipService.fetchCurrentIp();
+
+    assertEquals(List.of(), warnings());
   }
 
   @Test
@@ -107,10 +161,22 @@ class HttpIpServiceTest {
     assertEquals(Optional.empty(), ipService.fetchCurrentIp());
   }
 
+  private List<String> warnings() {
+    return logs.list.stream()
+        .filter(event -> event.getLevel() == Level.WARN)
+        .map(ILoggingEvent::getFormattedMessage)
+        .toList();
+  }
+
   private void answer(String host, String body) throws Exception {
+    answer(host, 200, body);
+  }
+
+  private void answer(String host, int status, String body) throws Exception {
     @SuppressWarnings("unchecked")
     HttpResponse<String> response = mock(HttpResponse.class);
-    when(response.body()).thenReturn(body);
+    when(response.statusCode()).thenReturn(status);
+    lenient().when(response.body()).thenReturn(body);
     when(httpClient.send(argThat(host(host)), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
         .thenReturn(response);
   }
