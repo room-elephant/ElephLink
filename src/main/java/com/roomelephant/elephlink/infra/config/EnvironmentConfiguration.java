@@ -54,13 +54,13 @@ public class EnvironmentConfiguration {
   public CloudflareConfig cloudflare() {
     return new CloudflareConfig(
         env.requiredText(CLOUDFLARE_KEY),
-        env.requiredText(CLOUDFLARE_ZONE_ID));
+        env.requiredText(CLOUDFLARE_ZONE_ID),
+        env.seconds(DNS_TIMEOUT, DEFAULT_TIMEOUT));
   }
 
   public DnsRecordsConfig dnsRecords() {
     return new DnsRecordsConfig(
         env.requiredList(DNS_RECORDS),
-        env.seconds(DNS_TIMEOUT, DEFAULT_TIMEOUT),
         env.seconds(REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL));
   }
 

@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,7 +23,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -39,8 +37,6 @@ class CoreTest {
   private DnsService dnsService;
   @Mock
   private IpService ipService;
-  @Mock
-  private TaskManager taskManager;
 
   private MutableClock clock;
   private Core core;
@@ -48,8 +44,8 @@ class CoreTest {
   @BeforeEach
   void setUp() {
     clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
-    DnsRecordsConfig config = new DnsRecordsConfig(List.of(A, B), Duration.ofSeconds(1), Duration.ofMinutes(60));
-    core = new Core(config, dnsService, ipService, taskManager, clock);
+    DnsRecordsConfig config = new DnsRecordsConfig(List.of(A, B), Duration.ofMinutes(60));
+    core = new Core(config, dnsService, ipService, clock);
   }
 
   @Test
@@ -82,12 +78,11 @@ class CoreTest {
 
   @Test
   void firstRunUpdatesRecordsOnOtherIp() {
-    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    task.run();
+    core.sync();
 
     verify(dnsService).updateRecord(RECORD_A.withContent("2.2.2.2"));
     verify(dnsService).updateRecord(RECORD_B.withContent("2.2.2.2"));
@@ -95,52 +90,48 @@ class CoreTest {
 
   @Test
   void recordAlreadyOnIpIsLeftAlone() {
-    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
-    task.run();
+    core.sync();
 
     verify(dnsService, never()).updateRecord(any());
   }
 
   @Test
   void sameIpBeforeRefreshSkipsCloudflare() {
-    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
-    task.run();
+    core.sync();
     clock.advance(Duration.ofMinutes(60).minusSeconds(1));
-    task.run();
+    core.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
   }
 
   @Test
   void refreshDueAtExactInterval() {
-    final Runnable task = start();
     givenIp("1.1.1.1");
     givenRecords();
 
-    task.run();
+    core.sync();
     clock.advance(Duration.ofMinutes(60));
-    task.run();
+    core.sync();
 
     verify(dnsService, times(4)).getDnsRecord(anyString());
   }
 
   @Test
   void ipChangeSyncsImmediately() {
-    final Runnable task = start();
     when(ipService.fetchCurrentIp())
         .thenReturn(Optional.of("1.1.1.1"))
         .thenReturn(Optional.of("3.3.3.3"));
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
 
     verify(dnsService).updateRecord(RECORD_A.withContent("3.3.3.3"));
     verify(dnsService).updateRecord(RECORD_B.withContent("3.3.3.3"));
@@ -148,78 +139,66 @@ class CoreTest {
 
   @Test
   void successfulUpdateSkipsNextRun() {
-    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
   }
 
   @Test
   void failedUpdateRetriesNextRun() {
-    final Runnable task = start();
     givenIp("2.2.2.2");
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(false);
 
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
 
     verify(dnsService, times(4)).updateRecord(any());
   }
 
   @Test
   void missingRecordRetriesNextRun() {
-    final Runnable task = start();
     givenIp("1.1.1.1");
     when(dnsService.getDnsRecord(A)).thenReturn(Optional.empty());
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
 
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
 
     verify(dnsService, times(2)).getDnsRecord(A);
   }
 
   @Test
   void oneRecordThrowingDoesNotStopOthers() {
-    final Runnable task = start();
     givenIp("2.2.2.2");
     when(dnsService.getDnsRecord(A)).thenThrow(new RequestFailedException("timeout"));
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
 
     verify(dnsService, times(2)).updateRecord(RECORD_B.withContent("2.2.2.2"));
   }
 
   @Test
   void failedIpFetchKeepsState() {
-    final Runnable task = start();
     when(ipService.fetchCurrentIp())
         .thenReturn(Optional.of("1.1.1.1"))
         .thenReturn(Optional.empty())
         .thenReturn(Optional.of("1.1.1.1"));
     givenRecords();
 
-    task.run();
-    task.run();
-    task.run();
+    core.sync();
+    core.sync();
+    core.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
-  }
-
-  private Runnable start() {
-    core.start();
-    ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
-    verify(taskManager).execute(captor.capture(), eq(0L));
-    return captor.getValue();
   }
 
   private void givenIp(String ip) {

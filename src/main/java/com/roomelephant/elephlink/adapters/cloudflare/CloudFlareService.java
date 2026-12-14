@@ -8,7 +8,6 @@ import com.roomelephant.elephlink.domain.model.DnsRecord;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,10 +24,9 @@ public class CloudFlareService implements DnsService {
   private final CfRequest client;
   private final Map<String, String> authHeaders;
 
-  public CloudFlareService(CloudflareConfig cloudflareConfig, Duration timeout, HttpClient httpClient,
-                           String baseUrl) {
+  public CloudFlareService(CloudflareConfig cloudflareConfig, HttpClient httpClient, String baseUrl) {
     this.cloudflareConfig = cloudflareConfig;
-    this.client = new CfRequest(httpClient, baseUrl, timeout);
+    this.client = new CfRequest(httpClient, baseUrl, cloudflareConfig.timeout());
     this.authHeaders = Map.of("Authorization", "Bearer " + cloudflareConfig.key());
   }
 

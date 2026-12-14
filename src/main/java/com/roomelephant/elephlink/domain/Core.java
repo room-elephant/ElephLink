@@ -15,19 +15,16 @@ public class Core {
   private final DnsRecordsConfig dnsRecordsConfig;
   private final DnsService dnsService;
   private final IpService ipService;
-  private final TaskManager taskManager;
   private final Clock clock;
 
   // State of the last run in which every record was confirmed to match the external IP.
   private String lastSyncedIp;
   private Instant lastSyncedAt;
 
-  public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
-              TaskManager taskManager, Clock clock) {
+  public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService, Clock clock) {
     this.dnsRecordsConfig = dnsRecordsConfig;
     this.dnsService = dnsService;
     this.ipService = ipService;
-    this.taskManager = taskManager;
     this.clock = clock;
   }
 
@@ -46,13 +43,11 @@ public class Core {
     }
   }
 
-  public void start() {
-    log.debug("Configure job schedule.");
-    taskManager.execute(this::task, 0);
-    Runtime.getRuntime().addShutdownHook(new Thread(taskManager::shutdown));
-  }
-
-  private void task() {
+  /**
+   * Makes every record point to the current external IP. Cloudflare is only asked when the IP changed since the
+   * last successful run, or when the refresh interval has passed.
+   */
+  public void sync() {
     Optional<String> curr = ipService.fetchCurrentIp();
     if (curr.isEmpty()) {
       log.warn("Unable to fetch external IP.");

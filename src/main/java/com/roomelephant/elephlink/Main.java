@@ -1,17 +1,11 @@
 package com.roomelephant.elephlink;
 
 import com.roomelephant.elephlink.adapters.cloudflare.CloudFlareService;
-import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.adapters.ipservice.IpServiceImpl;
 import com.roomelephant.elephlink.domain.Core;
-import com.roomelephant.elephlink.domain.DnsService;
-import com.roomelephant.elephlink.domain.IpService;
-import com.roomelephant.elephlink.domain.TaskManager;
-import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import com.roomelephant.elephlink.domain.model.ErrorMessages;
-import com.roomelephant.elephlink.domain.model.IpServiceConfig;
+import com.roomelephant.elephlink.infra.CronScheduler;
 import com.roomelephant.elephlink.infra.StartupValidator;
-import com.roomelephant.elephlink.infra.TaskManagerImpl;
 import com.roomelephant.elephlink.infra.config.EnvironmentConfiguration;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -27,23 +21,18 @@ public class Main {
     log.info("Starting Elephlink ...");
 
     Core core;
+    CronScheduler scheduler;
     try {
       HttpClient httpClient = HttpClient.newHttpClient();
       Clock clock = Clock.systemDefaultZone();
-
       EnvironmentConfiguration configuration = new EnvironmentConfiguration();
 
-      DnsRecordsConfig dnsRecordsConfig = configuration.dnsRecords();
-      TaskManager taskManager = new TaskManagerImpl(configuration.schedule(), clock);
-
-      CloudflareConfig cloudflareConfig = configuration.cloudflare();
-      DnsService dnsService = new CloudFlareService(cloudflareConfig, dnsRecordsConfig.timeout(), httpClient,
-          CLOUDFLARE_API_URL);
-
-      IpServiceConfig ipConfig = configuration.ipServices();
-      IpService ipServiceImpl = new IpServiceImpl(ipConfig, httpClient);
-
-      core = new Core(dnsRecordsConfig, dnsService, ipServiceImpl, taskManager, clock);
+      scheduler = new CronScheduler(configuration.schedule(), clock);
+      core = new Core(
+          configuration.dnsRecords(),
+          new CloudFlareService(configuration.cloudflare(), httpClient, CLOUDFLARE_API_URL),
+          new IpServiceImpl(configuration.ipServices(), httpClient),
+          clock);
     } catch (Exception e) {
       log.error("Invalid configuration: {}", ErrorMessages.describe(e));
       log.debug("Failed to load the configuration.", e);
@@ -55,6 +44,7 @@ public class Main {
       System.exit(1);
       return;
     }
-    core.start();
+    scheduler.start(core::sync);
+    Runtime.getRuntime().addShutdownHook(new Thread(scheduler::shutdown));
   }
 }

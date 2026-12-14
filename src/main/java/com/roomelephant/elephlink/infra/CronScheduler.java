@@ -2,67 +2,39 @@ package com.roomelephant.elephlink.infra;
 
 import com.cronutils.model.Cron;
 import com.cronutils.model.time.ExecutionTime;
-import com.roomelephant.elephlink.domain.TaskManager;
 import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Optional;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class TaskManagerImpl implements TaskManager {
-  private static final Logger log = LoggerFactory.getLogger(TaskManagerImpl.class);
+/**
+ * Runs a task once straight away and then every time the cron expression matches, on a single background thread.
+ */
+public class CronScheduler {
+  private static final Logger log = LoggerFactory.getLogger(CronScheduler.class);
 
   private final Cron cron;
   private final Clock clock;
-  private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+  private final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1);
 
-  public TaskManagerImpl(Cron cron, Clock clock) {
+  public CronScheduler(Cron cron, Clock clock) {
     this.cron = cron;
     this.clock = clock;
+    executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
   }
 
-  @Override
-  public void execute(Runnable task, long delay) {
-    executor.schedule(() -> {
-      try {
-        task.run();
-      } catch (Exception e) {
-        log.error("Scheduled run failed: {}", ErrorMessages.describe(e));
-        log.debug("Scheduled run failed.", e);
-      } finally {
-        scheduleNext(task);
-      }
-    }, delay, TimeUnit.MILLISECONDS);
-  }
-
-  private void scheduleNext(Runnable task) {
-    Optional<Duration> delay = delayUntilNextRun();
-    if (delay.isEmpty()) {
-      log.error("Cron expression '{}' has no next execution time. No further updates will run; stopping.",
-          cron.asString());
-      executor.shutdown();
-      return;
-    }
-
-    execute(task, delay.get().toMillis());
+  public void start(Runnable task) {
+    schedule(task, Duration.ZERO);
   }
 
   /**
-   * Returns the time left until the cron expression next matches, or empty if it never matches again.
+   * Cancels the pending run and waits up to one second for a run in progress to finish before interrupting it.
    */
-  Optional<Duration> delayUntilNextRun() {
-    ZonedDateTime now = ZonedDateTime.now(clock);
-    Optional<ZonedDateTime> nextExecution = ExecutionTime.forCron(cron).nextExecution(now);
-    nextExecution.ifPresent(next -> log.info("Next execution time: {}.", next));
-    return nextExecution.map(next -> Duration.between(now, next));
-  }
-
-  @Override
   public void shutdown() {
     log.debug("Shutting down.");
     executor.shutdown();
@@ -74,5 +46,40 @@ public class TaskManagerImpl implements TaskManager {
       executor.shutdownNow();
       Thread.currentThread().interrupt();
     }
+  }
+
+  private void schedule(Runnable task, Duration delay) {
+    executor.schedule(() -> {
+      try {
+        task.run();
+      } catch (Exception e) {
+        log.error("Scheduled run failed: {}", ErrorMessages.describe(e));
+        log.debug("Scheduled run failed.", e);
+      } finally {
+        scheduleNext(task);
+      }
+    }, delay.toMillis(), TimeUnit.MILLISECONDS);
+  }
+
+  private void scheduleNext(Runnable task) {
+    Optional<Duration> delay = delayUntilNextRun();
+    if (delay.isEmpty()) {
+      log.error("Cron expression '{}' has no next execution time. No further updates will run; stopping.",
+          cron.asString());
+      executor.shutdown();
+      return;
+    }
+
+    schedule(task, delay.get());
+  }
+
+  /**
+   * Returns the time left until the cron expression next matches, or empty if it never matches again.
+   */
+  Optional<Duration> delayUntilNextRun() {
+    ZonedDateTime now = ZonedDateTime.now(clock);
+    Optional<ZonedDateTime> nextExecution = ExecutionTime.forCron(cron).nextExecution(now);
+    nextExecution.ifPresent(next -> log.info("Next execution time: {}.", next));
+    return nextExecution.map(next -> Duration.between(now, next));
   }
 }

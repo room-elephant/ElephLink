@@ -21,9 +21,19 @@ class EnvironmentConfigurationTest {
   void loadsCloudflare() {
     Map<String, String> env = Map.of(
         "ELEPHLINK_CLOUDFLARE_KEY", "key",
+        "ELEPHLINK_CLOUDFLARE_ZONE_ID", "zone",
+        "ELEPHLINK_DNS_TIMEOUT_SECONDS", "3");
+
+    assertEquals(new CloudflareConfig("key", "zone", Duration.ofSeconds(3)), configuration(env).cloudflare());
+  }
+
+  @Test
+  void cloudflareTimeoutDefaultsToOneSecond() {
+    Map<String, String> env = Map.of(
+        "ELEPHLINK_CLOUDFLARE_KEY", "key",
         "ELEPHLINK_CLOUDFLARE_ZONE_ID", "zone");
 
-    assertEquals(new CloudflareConfig("key", "zone"), configuration(env).cloudflare());
+    assertEquals(Duration.ofSeconds(1), configuration(env).cloudflare().timeout());
   }
 
   @Test
@@ -39,24 +49,22 @@ class EnvironmentConfigurationTest {
   void loadsDnsRecords() {
     Map<String, String> env = Map.of(
         "ELEPHLINK_DNS_RECORDS", " a.example.com, b.example.com ,,",
-        "ELEPHLINK_DNS_TIMEOUT_SECONDS", "3",
         "ELEPHLINK_REFRESH_INTERVAL_SECONDS", "600");
 
-    assertEquals(new DnsRecordsConfig(List.of("a.example.com", "b.example.com"),
-        Duration.ofSeconds(3), Duration.ofSeconds(600)), configuration(env).dnsRecords());
+    assertEquals(new DnsRecordsConfig(List.of("a.example.com", "b.example.com"), Duration.ofSeconds(600)),
+        configuration(env).dnsRecords());
   }
 
   @Test
   void dnsRecordsDefaults() {
     DnsRecordsConfig config = configuration(Map.of("ELEPHLINK_DNS_RECORDS", "a.example.com")).dnsRecords();
 
-    assertEquals(Duration.ofSeconds(1), config.timeout());
     assertEquals(Duration.ofHours(1), config.refreshInterval());
   }
 
   @Test
   void recordsAreRequired() {
-    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_DNS_TIMEOUT_SECONDS", "3"));
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_REFRESH_INTERVAL_SECONDS", "3"));
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::dnsRecords);
 

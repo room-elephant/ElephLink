@@ -46,8 +46,8 @@ class CloudFlareServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CloudFlareService(new CloudflareConfig("secret-key", "zone-1"),
-        Duration.ofSeconds(3), httpClient, "https://cf.test/v4");
+    service = new CloudFlareService(new CloudflareConfig("secret-key", "zone-1", Duration.ofSeconds(3)), httpClient,
+        "https://cf.test/v4");
   }
 
   @Test

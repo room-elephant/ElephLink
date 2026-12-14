@@ -5,7 +5,6 @@ import java.util.List;
 
 public record DnsRecordsConfig(
     List<String> records,
-    Duration timeout,
     Duration refreshInterval
 ) {
 }
