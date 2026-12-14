@@ -7,13 +7,11 @@ package com.roomelephant.elephlink.domain;
  */
 public interface TaskManager {
   /**
-   * Validates a cron expression.
-   * This method typically checks if the cron expression provided during the manager's
-   * initialization or configuration is syntactically correct and can be parsed.
+   * Validates the configured cron expression: it must parse and must match at least one future date.
    *
-   * @return {@code true} if the cron expression is valid, {@code false} otherwise.
+   * @throws IllegalArgumentException if the cron expression is invalid or never runs.
    */
-  boolean validateCronExpression();
+  void validateCronExpression();
 
   /**
    * Executes a given task after a specified delay.
