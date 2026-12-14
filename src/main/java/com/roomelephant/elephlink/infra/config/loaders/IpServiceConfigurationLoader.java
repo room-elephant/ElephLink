@@ -38,7 +38,7 @@ public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServ
   }
 
   @Override
-  protected List<EnvVariable> getEnvVariables() {
+  List<EnvVariable> getEnvVariables() {
     return ENV_VARIABLES;
   }
 

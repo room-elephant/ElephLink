@@ -91,9 +91,9 @@ class CloudFlareServiceTest {
   void getDnsRecordMapsRealisticPayload() throws Exception {
     answer(list(RECORD));
 
-    Optional<DnsRecord> record = service.getDnsRecord("home.example.com");
+    Optional<DnsRecord> found = service.getDnsRecord("home.example.com");
 
-    assertEquals(Optional.of(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "1.1.1.1", 1)), record);
+    assertEquals(Optional.of(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "1.1.1.1", 1)), found);
   }
 
   @ParameterizedTest

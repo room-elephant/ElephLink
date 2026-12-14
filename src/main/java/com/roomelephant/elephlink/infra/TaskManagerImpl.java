@@ -93,7 +93,7 @@ public class TaskManagerImpl implements TaskManager {
       if (!executor.awaitTermination(1, TimeUnit.SECONDS)) {
         executor.shutdownNow();
       }
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       executor.shutdownNow();
       Thread.currentThread().interrupt();
     }
