@@ -18,7 +18,7 @@ public class Main {
   private static final String CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 
   public static void main() {
-    log.info("Starting Elephlink ...");
+    log.info("Starting Elephlink {} ...", Main.class.getPackage().getImplementationVersion());
 
     DnsSync dnsSync;
     CronScheduler scheduler;

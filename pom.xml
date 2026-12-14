@@ -4,9 +4,10 @@
 
     <groupId>com.roomelephant</groupId>
     <artifactId>elephlink</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>${revision}</version>
 
     <properties>
+        <revision>0.0.1-SNAPSHOT</revision>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -211,6 +212,7 @@
                     <archive>
                         <manifest>
                             <mainClass>com.roomelephant.elephlink.Main</mainClass>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                     </archive>
                 </configuration>
