@@ -49,7 +49,7 @@ public class Main {
 
       ConfigLoader<DnsRecordsConfig> dnsRecordsLoader = new RecordsConfigurationLoader();
       DnsRecordsConfig dnsRecordsConfig = dnsRecordsLoader.load(parameters.get(RECORDS_CONFIGURATION_FILE.key()));
-      TaskManager taskManager = new TaskManagerImpl(dnsRecordsConfig);
+      TaskManager taskManager = new TaskManagerImpl(dnsRecordsConfig, clock);
 
       ConfigLoader<CloudflareConfig> cloudflareLoader = new CloudflareConfigurationLoader();
       CloudflareConfig cloudflareConfig = cloudflareLoader.load(parameters.get(CLOUDFLARE_CONFIGURATION_FILE.key()));
