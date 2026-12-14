@@ -9,8 +9,8 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class Core {
-  private static final Logger log = LoggerFactory.getLogger(Core.class);
+public class DnsSync {
+  private static final Logger log = LoggerFactory.getLogger(DnsSync.class);
 
   private final DnsRecordsConfig dnsRecordsConfig;
   private final DnsService dnsService;
@@ -21,7 +21,7 @@ public class Core {
   private String lastSyncedIp;
   private Instant lastSyncedAt;
 
-  public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService, Clock clock) {
+  public DnsSync(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService, Clock clock) {
     this.dnsRecordsConfig = dnsRecordsConfig;
     this.dnsService = dnsService;
     this.ipService = ipService;

@@ -30,15 +30,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class IpServiceImplTest {
+class HttpIpServiceTest {
   @Mock
   private HttpClient httpClient;
 
-  private IpServiceImpl ipService;
+  private HttpIpService ipService;
 
   @BeforeEach
   void setUp() {
-    ipService = new IpServiceImpl(new IpServiceConfig(
+    ipService = new HttpIpService(new IpServiceConfig(
         List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
   }
 

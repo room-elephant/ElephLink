@@ -1,9 +1,9 @@
 package com.roomelephant.elephlink;
 
 import com.roomelephant.elephlink.adapters.cloudflare.CloudFlareService;
-import com.roomelephant.elephlink.adapters.ipservice.IpServiceImpl;
+import com.roomelephant.elephlink.adapters.ipservice.HttpIpService;
 import com.roomelephant.elephlink.common.ErrorMessages;
-import com.roomelephant.elephlink.domain.Core;
+import com.roomelephant.elephlink.domain.DnsSync;
 import com.roomelephant.elephlink.infra.CronScheduler;
 import com.roomelephant.elephlink.infra.StartupValidator;
 import com.roomelephant.elephlink.infra.config.EnvironmentConfiguration;
@@ -20,7 +20,7 @@ public class Main {
   public static void main() {
     log.info("Starting Elephlink ...");
 
-    Core core;
+    DnsSync dnsSync;
     CronScheduler scheduler;
     try {
       HttpClient httpClient = HttpClient.newHttpClient();
@@ -28,10 +28,10 @@ public class Main {
       EnvironmentConfiguration configuration = new EnvironmentConfiguration();
 
       scheduler = new CronScheduler(configuration.schedule(), clock);
-      core = new Core(
+      dnsSync = new DnsSync(
           configuration.dnsRecords(),
           new CloudFlareService(configuration.cloudflare(), httpClient, CLOUDFLARE_API_URL),
-          new IpServiceImpl(configuration.ipServices(), httpClient),
+          new HttpIpService(configuration.ipServices(), httpClient),
           clock);
     } catch (Exception e) {
       log.error("Invalid configuration: {}", ErrorMessages.describe(e));
@@ -40,11 +40,11 @@ public class Main {
       return;
     }
 
-    if (!new StartupValidator(Thread::sleep).validate(core::verifyRecords)) {
+    if (!new StartupValidator(Thread::sleep).validate(dnsSync::verifyRecords)) {
       System.exit(1);
       return;
     }
-    scheduler.start(core::sync);
+    scheduler.start(dnsSync::sync);
     Runtime.getRuntime().addShutdownHook(new Thread(scheduler::shutdown));
   }
 }

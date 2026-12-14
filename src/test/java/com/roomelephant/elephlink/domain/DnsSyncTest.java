@@ -27,7 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class CoreTest {
+class DnsSyncTest {
   private static final String A = "a.example.com";
   private static final String B = "b.example.com";
   private static final DnsRecord RECORD_A = new DnsRecord("id-a", A, "1.1.1.1");
@@ -39,13 +39,13 @@ class CoreTest {
   private IpService ipService;
 
   private MutableClock clock;
-  private Core core;
+  private DnsSync dnsSync;
 
   @BeforeEach
   void setUp() {
     clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
     DnsRecordsConfig config = new DnsRecordsConfig(List.of(A, B), Duration.ofMinutes(60));
-    core = new Core(config, dnsService, ipService, clock);
+    dnsSync = new DnsSync(config, dnsService, ipService, clock);
   }
 
   @Test
@@ -53,7 +53,7 @@ class CoreTest {
     when(dnsService.getDnsRecord(A)).thenReturn(Optional.of(RECORD_A));
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.empty());
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, core::verifyRecords);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, dnsSync::verifyRecords);
 
     assertEquals("Record 'b.example.com' does not exist. Please create one first.", e.getMessage());
   }
@@ -62,7 +62,7 @@ class CoreTest {
   void validatePassesWhenEverythingExists() {
     when(dnsService.getDnsRecord(anyString())).thenReturn(Optional.of(RECORD_A));
 
-    core.verifyRecords();
+    dnsSync.verifyRecords();
 
     verify(dnsService).getDnsRecord(A);
     verify(dnsService).getDnsRecord(B);
@@ -73,7 +73,7 @@ class CoreTest {
     RequestFailedException unreachable = new RequestFailedException("offline");
     when(dnsService.getDnsRecord(A)).thenThrow(unreachable);
 
-    assertSame(unreachable, assertThrows(RequestFailedException.class, core::verifyRecords));
+    assertSame(unreachable, assertThrows(RequestFailedException.class, dnsSync::verifyRecords));
   }
 
   @Test
@@ -82,7 +82,7 @@ class CoreTest {
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    core.sync();
+    dnsSync.sync();
 
     verify(dnsService).updateRecord(RECORD_A.withContent("2.2.2.2"));
     verify(dnsService).updateRecord(RECORD_B.withContent("2.2.2.2"));
@@ -93,7 +93,7 @@ class CoreTest {
     givenIp("1.1.1.1");
     givenRecords();
 
-    core.sync();
+    dnsSync.sync();
 
     verify(dnsService, never()).updateRecord(any());
   }
@@ -103,9 +103,9 @@ class CoreTest {
     givenIp("1.1.1.1");
     givenRecords();
 
-    core.sync();
+    dnsSync.sync();
     clock.advance(Duration.ofMinutes(60).minusSeconds(1));
-    core.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
   }
@@ -115,9 +115,9 @@ class CoreTest {
     givenIp("1.1.1.1");
     givenRecords();
 
-    core.sync();
+    dnsSync.sync();
     clock.advance(Duration.ofMinutes(60));
-    core.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(4)).getDnsRecord(anyString());
   }
@@ -130,8 +130,8 @@ class CoreTest {
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService).updateRecord(RECORD_A.withContent("3.3.3.3"));
     verify(dnsService).updateRecord(RECORD_B.withContent("3.3.3.3"));
@@ -143,8 +143,8 @@ class CoreTest {
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
   }
@@ -155,8 +155,8 @@ class CoreTest {
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(false);
 
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(4)).updateRecord(any());
   }
@@ -167,8 +167,8 @@ class CoreTest {
     when(dnsService.getDnsRecord(A)).thenReturn(Optional.empty());
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
 
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(2)).getDnsRecord(A);
   }
@@ -180,8 +180,8 @@ class CoreTest {
     when(dnsService.getDnsRecord(B)).thenReturn(Optional.of(RECORD_B));
     when(dnsService.updateRecord(any())).thenReturn(true);
 
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(2)).updateRecord(RECORD_B.withContent("2.2.2.2"));
   }
@@ -194,9 +194,9 @@ class CoreTest {
         .thenReturn(Optional.of("1.1.1.1"));
     givenRecords();
 
-    core.sync();
-    core.sync();
-    core.sync();
+    dnsSync.sync();
+    dnsSync.sync();
+    dnsSync.sync();
 
     verify(dnsService, times(2)).getDnsRecord(anyString());
   }
