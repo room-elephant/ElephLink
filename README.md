@@ -33,16 +33,6 @@ your Internet Service Provider assigns you a dynamic IP address.
 3. **DNS Update**: If your public IP changes, automatically updates the specified Cloudflare DNS records.
 4. **Scheduling**: Runs on a user-defined schedule (e.g. every few minutes) using cron expressions.
 
-### Scope
-
-ElephLink only updates IPv4 addresses in `A` records.
-
-- `AAAA` (IPv6) records are not supported. They are left untouched.
-- Each name must have exactly one `A` record. A name with several `A` records is refused at startup.
-- An IP service answer that is not an IPv4 address is ignored, and the next service is tried. Services that answer over IPv6
-  when your host has IPv6 connectivity (such as `icanhazip.com`) can return an IPv6 address, so prefer IPv4-only services like
-  `api.ipify.org`.
-
 ## 🏃 Getting Started
 
 ### Prerequisites
@@ -199,6 +189,16 @@ docker run --name elephlink \
   -e JAVA_OPTS=-Xmx15m -XX:+UseSerialGC \
   elephlink
 ```
+
+### Scope
+
+ElephLink only updates IPv4 addresses in `A` records.
+
+- `AAAA` (IPv6) records are not supported. They are left untouched.
+- Each name must have exactly one `A` record. A name with several `A` records is refused at startup.
+- An IP service answer that is not an IPv4 address is ignored, and the next service is tried. Services that answer over IPv6
+  when your host has IPv6 connectivity (such as `icanhazip.com`) can return an IPv6 address, so prefer IPv4-only services like
+  `api.ipify.org`.
 
 ### Troubleshooting
 
