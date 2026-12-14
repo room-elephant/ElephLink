@@ -1,4 +1,4 @@
-package com.roomelephant.elephlink.domain.model;
+package com.roomelephant.elephlink.common;
 
 /**
  * Turns an exception into a one-line message for the logs, so users see what went wrong without a stack trace.

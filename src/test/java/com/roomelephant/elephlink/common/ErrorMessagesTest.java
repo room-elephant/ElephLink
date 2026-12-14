@@ -1,7 +1,8 @@
-package com.roomelephant.elephlink.domain.model;
+package com.roomelephant.elephlink.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.roomelephant.elephlink.domain.model.RequestFailedException;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 

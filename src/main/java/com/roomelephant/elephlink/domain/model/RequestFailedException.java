@@ -1,5 +1,7 @@
 package com.roomelephant.elephlink.domain.model;
 
+import com.roomelephant.elephlink.common.ErrorMessages;
+
 public class RequestFailedException extends RuntimeException {
   public RequestFailedException(String reason) {
     super(reason);

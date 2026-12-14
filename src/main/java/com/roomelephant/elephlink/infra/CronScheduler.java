@@ -2,7 +2,7 @@ package com.roomelephant.elephlink.infra;
 
 import com.cronutils.model.Cron;
 import com.cronutils.model.time.ExecutionTime;
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;

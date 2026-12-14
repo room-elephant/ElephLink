@@ -2,8 +2,8 @@ package com.roomelephant.elephlink;
 
 import com.roomelephant.elephlink.adapters.cloudflare.CloudFlareService;
 import com.roomelephant.elephlink.adapters.ipservice.IpServiceImpl;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.Core;
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.infra.CronScheduler;
 import com.roomelephant.elephlink.infra.StartupValidator;
 import com.roomelephant.elephlink.infra.config.EnvironmentConfiguration;

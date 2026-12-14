@@ -90,12 +90,13 @@ class IpServiceImplTest {
   }
 
   @Test
-  void interruptFallsThroughAndKeepsFlag() throws Exception {
+  void interruptStopsAndKeepsFlag() throws Exception {
     fail("ip1.test", new InterruptedException());
-    answer("ip2.test", "5.6.7.8");
 
-    assertEquals(Optional.of("5.6.7.8"), ipService.fetchCurrentIp());
+    assertEquals(Optional.empty(), ipService.fetchCurrentIp());
     assertTrue(Thread.interrupted());
+    verify(httpClient, never()).send(argThat(host("ip2.test")),
+        ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
   }
 
   @Test

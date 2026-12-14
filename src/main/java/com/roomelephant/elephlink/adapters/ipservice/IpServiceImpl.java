@@ -1,7 +1,7 @@
 package com.roomelephant.elephlink.adapters.ipservice;
 
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.IpService;
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -34,6 +34,9 @@ public class IpServiceImpl implements IpService {
   @Override
   public Optional<String> fetchCurrentIp() {
     for (HttpRequest request : requests) {
+      if (Thread.currentThread().isInterrupted()) {
+        return Optional.empty();
+      }
       HttpResponse<String> response = request(request);
 
       if (response == null) {

@@ -1,6 +1,6 @@
 package com.roomelephant.elephlink.infra;
 
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.RequestFailedException;
 import java.time.Duration;
 import org.slf4j.Logger;

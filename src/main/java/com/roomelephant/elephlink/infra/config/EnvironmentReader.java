@@ -1,6 +1,6 @@
 package com.roomelephant.elephlink.infra.config;
 
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

@@ -1,8 +1,8 @@
 package com.roomelephant.elephlink.domain;
 
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
