@@ -62,8 +62,8 @@ public class IpServiceImpl implements IpService {
     try {
       return SharedHttpClient.getClient().send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
-      log.debug("Request to '{}' took more than the defined timeout of '{}' milliseconds.", request.uri(),
-          request.timeout().get().toMillis(), e);
+      log.debug("Request to '{}' took more than the defined timeout of '{}' seconds.", request.uri(),
+          request.timeout().get().toSeconds(), e);
       return null;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();

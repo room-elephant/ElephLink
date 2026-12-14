@@ -5,15 +5,17 @@ import static com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigura
 import static com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigurationLoader.IpServicesProperties.TIMEOUT;
 
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
+import java.time.Duration;
 import java.util.Map;
 
 public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServiceConfig> {
+  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
 
   @Override
   protected IpServiceConfig convert(Map<String, Object> ymlConfig) {
     return new IpServiceConfig(
         getRequiredStringList(ymlConfig, IP_SERVICES.key()),
-        getDuration(ymlConfig, TIMEOUT.key()));
+        getDuration(ymlConfig, TIMEOUT.key(), DEFAULT_TIMEOUT));
 
   }
 
@@ -24,7 +26,7 @@ public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServ
 
   public enum IpServicesProperties {
     IP_SERVICES("services"),
-    TIMEOUT("timeout-in-milliseconds"),
+    TIMEOUT("timeout-in-seconds"),
     ;
 
     private final String key;
