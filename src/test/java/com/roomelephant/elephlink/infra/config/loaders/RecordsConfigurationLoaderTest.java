@@ -75,8 +75,9 @@ class RecordsConfigurationLoaderTest {
   void invalidSettingsNameTheFile(String content, String expected) throws IOException {
     Path file = write(content);
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load(file.toString()));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(Map.<String, String>of()::get);
+    String path = file.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().contains(file.toString()), e.getMessage());
     assertTrue(e.getMessage().contains(expected), e.getMessage());
@@ -86,8 +87,9 @@ class RecordsConfigurationLoaderTest {
   void missingCronNamesTheEnvVariable() throws IOException {
     Path file = write("records: [a.example.com]\n");
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load(file.toString()));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(Map.<String, String>of()::get);
+    String path = file.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().contains("ELEPHLINK_CRON_EXPRESSION"), e.getMessage());
   }
@@ -96,24 +98,25 @@ class RecordsConfigurationLoaderTest {
   void emptyFileWithoutEnv() throws IOException {
     Path file = write("");
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load(file.toString()));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(Map.<String, String>of()::get);
+    String path = file.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().contains("No configurations found in file"), e.getMessage());
   }
 
   @Test
   void withoutPathUsesDefaultFileNextToTheJar() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load(null));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(Map.<String, String>of()::get);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(null));
 
     assertTrue(e.getMessage().contains("dns-records.yml' not found."), e.getMessage());
   }
 
   @Test
   void relativePathResolvedNextToTheJar() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load("conf/custom.yml"));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(Map.<String, String>of()::get);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load("conf/custom.yml"));
 
     assertTrue(e.getMessage().contains(Path.of("conf", "custom.yml").toString()), e.getMessage());
     assertTrue(e.getMessage().contains("not found."), e.getMessage());
@@ -124,8 +127,9 @@ class RecordsConfigurationLoaderTest {
     Path file = write("records: [a.example.com]\n" + CRON);
     Map<String, String> env = Map.of("ELEPHLINK_DNS_TIMEOUT_SECONDS", "0");
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(env::get).load(file.toString()));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(env::get);
+    String path = file.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().startsWith("In '" + file + "' and environment variables: "), e.getMessage());
     assertTrue(e.getMessage().contains("'timeout-in-seconds' must be a positive whole number of seconds, got: 0"),
@@ -136,8 +140,9 @@ class RecordsConfigurationLoaderTest {
   void errorFromEnvAloneNamesEnvironmentVariables() {
     Map<String, String> env = Map.of("ELEPHLINK_DNS_RECORDS", "a.example.com");
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new RecordsConfigurationLoader(env::get).load(dir.resolve("absent.yml").toString()));
+    RecordsConfigurationLoader loader = new RecordsConfigurationLoader(env::get);
+    String path = dir.resolve("absent.yml").toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().startsWith("In environment variables: 'cron-expression' is required."),
         e.getMessage());

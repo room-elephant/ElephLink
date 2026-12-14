@@ -10,8 +10,8 @@ class CloudflareConfigurationLoaderTest {
 
   @Test
   void withoutPathUsesDefaultFileName() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new CloudflareConfigurationLoader(Map.<String, String>of()::get).load(null));
+    CloudflareConfigurationLoader loader = new CloudflareConfigurationLoader(Map.<String, String>of()::get);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(null));
 
     assertTrue(e.getMessage().contains("cloudflare.yml' not found."), e.getMessage());
   }

@@ -40,8 +40,9 @@ class IpServiceConfigurationLoaderTest {
   void missingServicesNamesEnvVariable() throws IOException {
     Path file = write("timeout-in-seconds: 4\n");
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new IpServiceConfigurationLoader(Map.<String, String>of()::get).load(file.toString()));
+    IpServiceConfigurationLoader loader = new IpServiceConfigurationLoader(Map.<String, String>of()::get);
+    String path = file.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(path));
 
     assertTrue(e.getMessage().contains("'services' is required."), e.getMessage());
     assertTrue(e.getMessage().contains("ELEPHLINK_IP_SERVICES"), e.getMessage());
@@ -61,8 +62,8 @@ class IpServiceConfigurationLoaderTest {
 
   @Test
   void withoutPathUsesDefaultFileName() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> new IpServiceConfigurationLoader(Map.<String, String>of()::get).load(null));
+    IpServiceConfigurationLoader loader = new IpServiceConfigurationLoader(Map.<String, String>of()::get);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> loader.load(null));
 
     assertTrue(e.getMessage().contains("ip-services.yml' not found."), e.getMessage());
   }

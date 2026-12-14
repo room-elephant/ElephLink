@@ -25,8 +25,8 @@ class YmlParserTest {
 
   @Test
   void missingFile() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> parser.parse(dir.resolve("absent.yml").toString()));
+    String path = dir.resolve("absent.yml").toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parser.parse(path));
 
     assertTrue(e.getMessage().contains("not found."), e.getMessage());
   }
@@ -37,27 +37,28 @@ class YmlParserTest {
   }
 
   @Test
-  void invalidYamlReportsLineAndColumn() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> parser.parse(write("a: b\nc: [\n")));
+  void invalidYamlReportsLineAndColumn() throws IOException {
+    String path = write("a: b\nc: [\n");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parser.parse(path));
 
     assertTrue(e.getMessage().contains("is not valid YAML"), e.getMessage());
     assertTrue(e.getMessage().contains("(line 3, column 1)"), e.getMessage());
   }
 
   @Test
-  void topLevelListRejected() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> parser.parse(write("- a\n- b\n")));
+  void topLevelListRejected() throws IOException {
+    String path = write("- a\n- b\n");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parser.parse(path));
 
     assertTrue(e.getMessage().contains("must contain 'key: value' settings."), e.getMessage());
   }
 
   @Test
   void directoryCannotBeRead() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parser.parse(dir.toString()));
+    String path = dir.toString();
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parser.parse(path));
 
-    assertTrue(e.getMessage().contains(dir.toString()), e.getMessage());
+    assertTrue(e.getMessage().contains(path), e.getMessage());
   }
 
   private String write(String content) throws IOException {
