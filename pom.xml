@@ -4,9 +4,10 @@
 
     <groupId>com.roomelephant</groupId>
     <artifactId>elephlink</artifactId>
-    <version>1.0.2-SNAPSHOT</version>
+    <version>${revision}</version>
 
     <properties>
+        <revision>0.0.1-SNAPSHOT</revision>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -14,7 +15,6 @@
         <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
         <puppycrawl.version>14.5.0</puppycrawl.version>
         <assembly.plugin.version>3.8.0</assembly.plugin.version>
-        <release.plugin.version>3.3.1</release.plugin.version>
         <surefire.plugin.version>3.6.1</surefire.plugin.version>
         <dependency.plugin.version>3.11.0</dependency.plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
@@ -212,6 +212,7 @@
                     <archive>
                         <manifest>
                             <mainClass>com.roomelephant.elephlink.Main</mainClass>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                     </archive>
                 </configuration>
@@ -224,20 +225,6 @@
                         </goals>
                     </execution>
                 </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-release-plugin</artifactId>
-                <version>${release.plugin.version}</version>
-                <configuration>
-                    <tagNameFormat>v@{project.version}</tagNameFormat>
-                    <checkModificationExcludes>
-                        <checkModificationExclude>pom.xml</checkModificationExclude>
-                    </checkModificationExcludes>
-                    <pushChanges>false</pushChanges>
-                    <localCheckout>true</localCheckout>
-                    <goals>deploy</goals>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -269,20 +256,5 @@
             </plugin>
         </plugins>
     </build>
-
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/Room-Elephant/ElephLink</url>
-        </repository>
-    </distributionManagement>
-
-    <scm>
-        <url>https://github.com/Room-Elephant/ElephLink</url>
-        <connection>scm:git:https://github.com/Room-Elephant/ElephLink.git</connection>
-        <developerConnection>scm:git:https://github.com/JPedroBorges/ElephLink.git</developerConnection>
-        <tag>HEAD</tag>
-    </scm>
 
 </project>

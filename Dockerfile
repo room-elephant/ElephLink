@@ -4,8 +4,9 @@ WORKDIR /build
 
 COPY pom.xml .
 COPY src src
+ARG VERSION
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q package -DskipTests -Dcheckstyle.skip -Djacoco.skip=true
+    mvn -B -q package -DskipTests -Dcheckstyle.skip -Djacoco.skip=true ${VERSION:+-Drevision=$VERSION}
 
 RUN jlink \
     --add-modules java.base,java.net.http,java.xml \
