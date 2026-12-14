@@ -7,6 +7,7 @@ import com.cronutils.model.time.ExecutionTime;
 import com.cronutils.parser.CronParser;
 import com.roomelephant.elephlink.domain.TaskManager;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
+import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Optional;
@@ -43,7 +44,8 @@ public class TaskManagerImpl implements TaskManager {
       try {
         task.run();
       } catch (Exception e) {
-        log.error("Scheduled task execution failed.", e);
+        log.error("Scheduled run failed: {}", ErrorMessages.describe(e));
+        log.debug("Scheduled run failed.", e);
       } finally {
         scheduleNext(task);
       }

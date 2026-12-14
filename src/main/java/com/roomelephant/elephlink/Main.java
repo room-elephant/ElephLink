@@ -12,6 +12,7 @@ import com.roomelephant.elephlink.domain.DnsService;
 import com.roomelephant.elephlink.domain.IpService;
 import com.roomelephant.elephlink.domain.TaskManager;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
+import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import com.roomelephant.elephlink.domain.model.RequestFailedException;
 import com.roomelephant.elephlink.infra.ConfigLoader;
@@ -51,7 +52,8 @@ public class Main {
 
       core = new Core(dnsRecordsConfig, dnsService, ipServiceImpl, taskManager);
     } catch (Exception e) {
-      log.error("Validate your configuration. {}", e.getMessage());
+      log.error("Invalid configuration: {}", ErrorMessages.describe(e));
+      log.debug("Failed to load the configuration.", e);
       System.exit(1);
       return;
     }
@@ -74,10 +76,11 @@ public class Main {
         core.validateConfigurations();
         return true;
       } catch (RequestFailedException e) {
-        log.warn("Could not reach Cloudflare to validate the configuration. Retrying in {} seconds.",
-            delay.toSeconds(), e);
+        log.warn("Retrying the configuration check in {} seconds. Could not reach Cloudflare: {}",
+            delay.toSeconds(), ErrorMessages.describe(e));
       } catch (Exception e) {
-        log.error("Invalid configuration.", e);
+        log.error("Invalid configuration: {}", ErrorMessages.describe(e));
+        log.debug("Configuration validation failed.", e);
         return false;
       }
 

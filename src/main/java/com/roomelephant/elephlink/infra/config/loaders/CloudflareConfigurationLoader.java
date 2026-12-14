@@ -12,9 +12,9 @@ public class CloudflareConfigurationLoader extends BaseConfigurationLoader<Cloud
 
   @Override
   protected CloudflareConfig convert(Map<String, Object> ymlConfig) {
-    String email = getAndValidateString(ymlConfig, EMAIL.key());
-    String key = getAndValidateString(ymlConfig, KEY.key());
-    String zoneIdentifier = getAndValidateString(ymlConfig, ZONE_IDENTIFIER.key());
+    String email = getRequiredString(ymlConfig, EMAIL.key());
+    String key = getRequiredString(ymlConfig, KEY.key());
+    String zoneIdentifier = getRequiredString(ymlConfig, ZONE_IDENTIFIER.key());
 
     return CloudflareConfig.builder()
         .email(email)
@@ -26,14 +26,6 @@ public class CloudflareConfigurationLoader extends BaseConfigurationLoader<Cloud
   @Override
   protected String getFileName() {
     return CLOUDFLARE_FILE.key();
-  }
-
-  private String getAndValidateString(Map<String, Object> ymlConfig, String key) {
-    String textConfig = (String) ymlConfig.get(key);
-    if (textConfig == null || textConfig.isEmpty()) {
-      throw new IllegalArgumentException("Invalid Cloudflare configuration. " + key + " is required.");
-    }
-    return textConfig;
   }
 
   enum CloudflareProperties {
