@@ -61,7 +61,11 @@ public class DnsSync {
       return;
     }
     String currentIp = curr.get();
-    log.info("Current external IP address is {}.", currentIp);
+    if (currentIp.equals(lastSyncedIp)) {
+      log.debug("External IP address is still {}.", currentIp);
+    } else {
+      log.info("Current external IP address is {}.", currentIp);
+    }
 
     Instant now = clock.instant();
     if (!isSyncNeeded(currentIp, now)) {
