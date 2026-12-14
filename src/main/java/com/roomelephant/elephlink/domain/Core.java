@@ -33,10 +33,17 @@ public class Core {
     this.clock = clock;
   }
 
+  /**
+   * Validates the configuration. Offline checks run first, so a bad cron expression or IP service URL is
+   * reported even when the network is down.
+   *
+   * @throws IllegalArgumentException if the configuration is invalid.
+   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if Cloudflare could not be reached.
+   */
   public void validateConfigurations() {
-    initializeDnsService();
     initializeTaskManager();
     initializeIpServices();
+    initializeDnsService();
   }
 
   public void start() {
@@ -70,12 +77,6 @@ public class Core {
     boolean hasInitialized = ipService.init();
     if (!hasInitialized) {
       throw new IllegalArgumentException("Invalid ip service configuration. Add only valid url.");
-    }
-
-    Optional<String> curr = ipService.fetchCurrentIp();
-    if (curr.isEmpty()) {
-      throw new IllegalArgumentException(
-          "No valid service to validate external IP address. Please insert at least one.");
     }
   }
 

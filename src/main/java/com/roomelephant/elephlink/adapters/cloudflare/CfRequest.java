@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 class CfRequest {
   private static final String BASE_URL = "https://api.cloudflare.com/client/v4";
   private static final ObjectMapper objectMapper = new ObjectMapper();
+  private static final int TOO_MANY_REQUESTS = 429;
+  private static final int SERVER_ERROR = 500;
 
   private final Duration timeout;
 
@@ -65,6 +67,11 @@ class CfRequest {
     } catch (Exception e) {
       log.debug("Failed to make request to {}. timeout is '{}' milliseconds.", url, timeout, e);
       throw new RequestFailedException("Failed to make request to " + url, e);
+    }
+
+    int status = response.statusCode();
+    if (status == TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
+      throw new RequestFailedException("Request to " + url + " failed with HTTP status " + status + ".");
     }
 
     try {
