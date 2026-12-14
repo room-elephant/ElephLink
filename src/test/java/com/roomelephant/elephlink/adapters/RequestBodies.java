@@ -7,16 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.Flow;
 
-/**
- * Reads the body of an {@link HttpRequest} captured in a test.
- */
 public final class RequestBodies {
   private RequestBodies() {
   }
 
-  /**
-   * Returns the request's body as text, or an empty string if it has none.
-   */
   public static String bodyOf(HttpRequest request) {
     return request.bodyPublisher().map(RequestBodies::read).orElse("");
   }

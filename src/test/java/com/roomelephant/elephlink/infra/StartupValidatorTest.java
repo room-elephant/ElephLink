@@ -17,7 +17,7 @@ class StartupValidatorTest {
 
   @Test
   void passesFirstTime() {
-    assertTrue(validator.validate(() -> { }));
+    assertTrue(validator.validate(() -> {}));
     assertEquals(List.of(), delays);
   }
 

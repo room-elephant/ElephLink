@@ -58,10 +58,15 @@ public final class StartupValidator {
   }
 
   /**
-   * Waits between attempts.
+   * Waits between validation attempts.
    */
   @FunctionalInterface
   public interface Sleeper {
+    /**
+     * Blocks for the given duration.
+     *
+     * @throws InterruptedException if the thread is interrupted while waiting.
+     */
     void sleep(Duration duration) throws InterruptedException;
   }
 }
