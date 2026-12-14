@@ -83,6 +83,9 @@ public class EnvironmentConfiguration {
     return cron;
   }
 
+  /**
+   * Reads the IP services, which must be http or https URLs with a host.
+   */
   public IpServiceConfig ipServices() {
     return new IpServiceConfig(
         env.list(IP_SERVICES, DEFAULT_IP_SERVICES).stream().map(EnvironmentConfiguration::ipServiceUri).toList(),

@@ -9,6 +9,13 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Keeps the configured DNS records pointing at the external IP address.
+ *
+ * <p>It remembers the IP and time of the last run in which every record was confirmed to use the external IP, so
+ * later runs skip the DNS service until the IP changes or the refresh interval passes. Not thread-safe: runs must not
+ * overlap.</p>
+ */
 public class DnsSync {
   private static final Logger log = LoggerFactory.getLogger(DnsSync.class);
 
@@ -17,7 +24,6 @@ public class DnsSync {
   private final IpService ipService;
   private final Clock clock;
 
-  // State of the last run in which every record was confirmed to match the external IP.
   private String lastSyncedIp;
   private Instant lastSyncedAt;
 
@@ -32,7 +38,8 @@ public class DnsSync {
    * Checks that every configured record exists.
    *
    * @throws IllegalArgumentException if a record is missing or the DNS service refused the request.
-   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if the DNS service could not be reached.
+   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if the request failed in a way that may
+   *         pass on a later attempt.
    */
   public void verifyRecords() {
     for (String dnsRecord : dnsRecordsConfig.records()) {
@@ -44,8 +51,8 @@ public class DnsSync {
   }
 
   /**
-   * Makes every record point to the current external IP. Cloudflare is only asked when the IP changed since the
-   * last successful run, or when the refresh interval has passed.
+   * Makes every record point to the current external IP. The DNS service is only asked when the IP changed since
+   * the last successful run, or when the refresh interval has passed. Failures are logged, never thrown.
    */
   public void sync() {
     Optional<String> curr = ipService.fetchCurrentIp();

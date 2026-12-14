@@ -9,7 +9,7 @@ public final class ErrorMessages {
 
   /**
    * Returns the exception's message or, when it has none (common for network errors), the first message found in
-   * its causes. Falls back to the exception's type name.
+   * its causes. Falls back to the exception's type name, or to {@code "unknown error"} when given {@code null}.
    */
   public static String describe(Throwable throwable) {
     for (Throwable current = throwable; current != null; current = current.getCause()) {

@@ -13,6 +13,13 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Sends a request to the Cloudflare API and reads the JSON answer.
+ *
+ * <p>Network errors, timeouts, HTTP 429 and 5xx, and answers that are not valid JSON throw
+ * {@link RequestFailedException}, so they are retried. HTTP 401 and 403 throw {@link IllegalArgumentException},
+ * because they need a configuration change. Other statuses are read as JSON for their {@code success} flag.</p>
+ */
 class CfRequest {
   private static final Logger log = LoggerFactory.getLogger(CfRequest.class);
 
