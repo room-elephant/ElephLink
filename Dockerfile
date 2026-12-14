@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -q package -DskipTests -Dcheckstyle.skip -Djacoco.skip=true
 
 RUN jlink \
-    --add-modules java.base,java.logging,java.net.http \
+    --add-modules java.base,java.net.http,java.xml \
     --strip-debug \
     --no-man-pages \
     --no-header-files \

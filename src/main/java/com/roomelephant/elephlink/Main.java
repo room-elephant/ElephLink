@@ -7,7 +7,6 @@ import com.roomelephant.elephlink.domain.DnsSync;
 import com.roomelephant.elephlink.infra.CronScheduler;
 import com.roomelephant.elephlink.infra.StartupValidator;
 import com.roomelephant.elephlink.infra.config.EnvironmentConfiguration;
-import com.roomelephant.elephlink.infra.logging.ConsoleLogging;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import org.slf4j.Logger;
@@ -19,7 +18,6 @@ public class Main {
   private static final String CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 
   public static void main() {
-    ConsoleLogging.configure(System.getProperty("log.level"));
     log.info("Starting Elephlink ...");
 
     DnsSync dnsSync;

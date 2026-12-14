@@ -3,13 +3,16 @@ package com.roomelephant.elephlink.adapters.ipservice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.io.IOException;
 import java.net.URI;
@@ -20,11 +23,6 @@ import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.logging.Handler;
-import java.util.logging.Level;
-import java.util.logging.LogRecord;
-import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,29 +34,28 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 
 @ExtendWith(MockitoExtension.class)
 class HttpIpServiceTest {
   @Mock
   private HttpClient httpClient;
-  @Mock
-  private Handler capture;
 
   private HttpIpService ipService;
-  private final Logger logger = Logger.getLogger(HttpIpService.class.getName());
-  private final List<LogRecord> logs = new CopyOnWriteArrayList<>();
+  private final Logger logger = (Logger) LoggerFactory.getLogger(HttpIpService.class);
+  private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
 
   @BeforeEach
   void setUp() {
     ipService = new HttpIpService(new IpServiceConfig(
         List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
-    lenient().doAnswer(invocation -> logs.add(invocation.getArgument(0))).when(capture).publish(ArgumentMatchers.any());
-    logger.addHandler(capture);
+    logs.start();
+    logger.addAppender(logs);
   }
 
   @AfterEach
   void tearDown() {
-    logger.removeHandler(capture);
+    logger.detachAppender(logs);
   }
 
   @Test
@@ -165,9 +162,9 @@ class HttpIpServiceTest {
   }
 
   private List<String> warnings() {
-    return logs.stream()
-        .filter(logRecord -> logRecord.getLevel() == Level.WARNING)
-        .map(LogRecord::getMessage)
+    return logs.list.stream()
+        .filter(event -> event.getLevel() == Level.WARN)
+        .map(ILoggingEvent::getFormattedMessage)
         .toList();
   }
 
