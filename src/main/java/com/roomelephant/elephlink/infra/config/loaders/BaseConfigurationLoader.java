@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
+  private static final Duration DEFAULT_TIMEOUT = Duration.ofMillis(1000);
+
   private final YmlParser ymlLoader;
 
   protected BaseConfigurationLoader() {
@@ -57,13 +59,15 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
   }
 
   protected static Duration getDuration(Map<String, Object> ymlConfig, String key) {
-    Long timeoutRaw = null;
-    try {
-      timeoutRaw = Long.valueOf((Integer) ymlConfig.get(key));
-    } catch (Exception e) {
-      timeoutRaw = 1000L;
-
+    Object raw = ymlConfig.get(key);
+    if (raw == null) {
+      log.info("'{}' not set, using default of {} ms.", key, DEFAULT_TIMEOUT.toMillis());
+      return DEFAULT_TIMEOUT;
     }
-    return Duration.ofMillis(timeoutRaw);
+    if (!(raw instanceof Integer || raw instanceof Long) || ((Number) raw).longValue() <= 0) {
+      throw new IllegalArgumentException(
+          "'" + key + "' must be a positive whole number of milliseconds, got: " + raw);
+    }
+    return Duration.ofMillis(((Number) raw).longValue());
   }
 }
