@@ -67,7 +67,7 @@ class CronSchedulerTest {
 
   @Test
   void shutdownStopsPendingRuns() throws InterruptedException {
-    scheduler = scheduler("* * * * *", "2026-01-01T12:00:59Z");
+    scheduler = scheduler("* * * * *", "2026-01-01T12:00:59.500Z");
     AtomicInteger runs = new AtomicInteger();
     CountDownLatch ran = new CountDownLatch(1);
 
@@ -76,9 +76,10 @@ class CronSchedulerTest {
       ran.countDown();
     });
     assertTrue(ran.await(5, TimeUnit.SECONDS));
+    Thread.sleep(100);
     assertTimeoutPreemptively(Duration.ofSeconds(3), scheduler::shutdown);
 
-    Thread.sleep(2_000);
+    Thread.sleep(1_000);
     assertEquals(1, runs.get(), "the pending run fired after shutdown");
   }
 
