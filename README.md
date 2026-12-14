@@ -39,7 +39,7 @@ your Internet Service Provider assigns you a dynamic IP address.
 
 - A Cloudflare account: https://dash.cloudflare.com/sign-up
 - A registered domain name managed by Cloudflare.
-- An `A` record created in your Cloudflare DNS dashboard that you want to keep updated. The initial IP can be a placeholder like `1.1.1.1`.
+- An `A` record (IPv4 only, see [Scope](#scope)) created in your Cloudflare DNS dashboard that you want to keep updated. The initial IP can be a placeholder like `1.1.1.1`.
 - A Cloudflare API Token: https://dash.cloudflare.com/profile/api-tokens
 
 | Type | Name       | Content | Proxy status | TTL  | 
@@ -189,6 +189,16 @@ docker run --name elephlink \
   -e JAVA_OPTS=-Xmx15m -XX:+UseSerialGC \
   elephlink
 ```
+
+### Scope
+
+ElephLink only updates IPv4 addresses in `A` records.
+
+- `AAAA` (IPv6) records are not supported. They are left untouched.
+- Each name must have exactly one `A` record. A name with several `A` records is refused at startup.
+- An IP service answer that is not an IPv4 address is ignored, and the next service is tried. Services that answer over IPv6
+  when your host has IPv6 connectivity (such as `icanhazip.com`) can return an IPv6 address, so prefer IPv4-only services like
+  `api.ipify.org`.
 
 ### Troubleshooting
 
