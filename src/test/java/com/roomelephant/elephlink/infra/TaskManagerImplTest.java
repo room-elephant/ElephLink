@@ -76,11 +76,11 @@ class TaskManagerImplTest {
     taskManager.validateCronExpression();
     AtomicBoolean ran = new AtomicBoolean();
 
-    taskManager.execute(() -> ran.set(true), 10_000);
-    assertTimeoutPreemptively(Duration.ofSeconds(2), taskManager::shutdown);
+    taskManager.execute(() -> ran.set(true), 1_500);
+    assertTimeoutPreemptively(Duration.ofSeconds(3), taskManager::shutdown);
 
-    Thread.sleep(200);
-    assertFalse(ran.get());
+    Thread.sleep(2_000);
+    assertFalse(ran.get(), "the pending run fired after shutdown");
   }
 
   private static TaskManagerImpl manager(String cron, String now) {
