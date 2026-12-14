@@ -37,7 +37,7 @@ class EnvironmentConfigurationTest {
         "ELEPHLINK_CLOUDFLARE_KEY", "key",
         "ELEPHLINK_CLOUDFLARE_ZONE_ID", "zone");
 
-    assertEquals(Duration.ofSeconds(1), configuration(env).cloudflare().timeout());
+    assertEquals(Duration.ofSeconds(5), configuration(env).cloudflare().timeout());
   }
 
   @Test
@@ -111,7 +111,7 @@ class EnvironmentConfigurationTest {
     IpServiceConfig config = configuration(Map.of()).ipServices();
 
     assertEquals(EnvironmentConfiguration.DEFAULT_IP_SERVICES.stream().map(URI::create).toList(), config.services());
-    assertEquals(Duration.ofSeconds(1), config.timeout());
+    assertEquals(Duration.ofSeconds(5), config.timeout());
   }
 
   @Test

@@ -9,10 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.io.IOException;
 import java.net.URI;
@@ -23,6 +19,11 @@ import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,6 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
 
 @ExtendWith(MockitoExtension.class)
 class HttpIpServiceTest {
@@ -42,20 +42,33 @@ class HttpIpServiceTest {
   private HttpClient httpClient;
 
   private HttpIpService ipService;
-  private final Logger logger = (Logger) LoggerFactory.getLogger(HttpIpService.class);
-  private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+  private final Logger logger = Logger.getLogger(HttpIpService.class.getName());
+  private final List<LogRecord> logs = new CopyOnWriteArrayList<>();
+  private final Handler capture = new Handler() {
+    @Override
+    public void publish(LogRecord logRecord) {
+      logs.add(logRecord);
+    }
+
+    @Override
+    public void flush() {
+    }
+
+    @Override
+    public void close() {
+    }
+  };
 
   @BeforeEach
   void setUp() {
     ipService = new HttpIpService(new IpServiceConfig(
         List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
-    logs.start();
-    logger.addAppender(logs);
+    logger.addHandler(capture);
   }
 
   @AfterEach
   void tearDown() {
-    logger.detachAppender(logs);
+    logger.removeHandler(capture);
   }
 
   @Test
@@ -162,9 +175,9 @@ class HttpIpServiceTest {
   }
 
   private List<String> warnings() {
-    return logs.list.stream()
-        .filter(event -> event.getLevel() == Level.WARN)
-        .map(ILoggingEvent::getFormattedMessage)
+    return logs.stream()
+        .filter(logRecord -> logRecord.getLevel() == Level.WARNING)
+        .map(LogRecord::getMessage)
         .toList();
   }
 
