@@ -23,7 +23,7 @@ public class Main {
 
   private static final String CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 
-  public static void main(String[] args) {
+  public static void main() {
     log.info("Starting Elephlink ...");
 
     Core core;

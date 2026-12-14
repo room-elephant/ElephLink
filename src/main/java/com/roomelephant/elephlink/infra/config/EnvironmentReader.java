@@ -55,7 +55,7 @@ final class EnvironmentReader {
   List<String> list(String name, List<String> defaultValue) {
     String value = lookup(name);
     if (value == null) {
-      log.info("'{}' not set, using default of {}.", name, String.join(",", defaultValue));
+      log.info("'{}' not set, using default of {}.", name, defaultValue);
       return defaultValue;
     }
     return parseList(name, value);
