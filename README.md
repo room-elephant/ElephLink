@@ -100,6 +100,9 @@ records:
 cron-expression: "0 4 * * *"
 # Timeout for requesting and updating dns records
 timeout-in-milliseconds: 3000 # default 1000 milliseconds
+# How often to re-check the records in Cloudflare when the external IP has not changed.
+# This corrects changes made in the Cloudflare dashboard. Records are always checked when the IP changes.
+refresh-interval-in-minutes: 60 # default 60 minutes
 ```
 
 A quick guide to cron expressions:
