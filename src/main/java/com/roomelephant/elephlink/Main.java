@@ -27,7 +27,7 @@ public class Main {
       Clock clock = Clock.systemDefaultZone();
       EnvironmentConfiguration configuration = new EnvironmentConfiguration();
 
-      scheduler = new CronScheduler(configuration.schedule(), clock);
+      scheduler = new CronScheduler(configuration.schedule(clock), clock);
       dnsSync = new DnsSync(
           configuration.dnsRecords(),
           new CloudFlareService(configuration.cloudflare(), httpClient, CLOUDFLARE_API_URL),

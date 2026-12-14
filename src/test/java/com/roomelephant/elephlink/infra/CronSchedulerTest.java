@@ -1,6 +1,7 @@
 package com.roomelephant.elephlink.infra;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,7 +16,6 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -52,35 +52,33 @@ class CronSchedulerTest {
   @Test
   void stopsWhenCronNeverMatchesAgain() throws InterruptedException {
     scheduler = scheduler("0 0 30 2 *", "2026-01-01T12:00:00Z");
-    AtomicInteger runs = new AtomicInteger();
-    CountDownLatch ran = new CountDownLatch(1);
+    CountDownLatch firstRun = new CountDownLatch(1);
+    CountDownLatch secondRun = new CountDownLatch(2);
 
     scheduler.start(() -> {
-      runs.incrementAndGet();
-      ran.countDown();
+      firstRun.countDown();
+      secondRun.countDown();
     });
 
-    assertTrue(ran.await(5, TimeUnit.SECONDS));
-    Thread.sleep(200);
-    assertEquals(1, runs.get());
+    assertTrue(firstRun.await(5, TimeUnit.SECONDS));
+    assertFalse(secondRun.await(200, TimeUnit.MILLISECONDS), "the task ran again");
   }
 
   @Test
   void shutdownStopsPendingRuns() throws InterruptedException {
     scheduler = scheduler("* * * * *", "2026-01-01T12:00:59.500Z");
-    AtomicInteger runs = new AtomicInteger();
-    CountDownLatch ran = new CountDownLatch(1);
+    CountDownLatch firstRun = new CountDownLatch(1);
+    CountDownLatch secondRun = new CountDownLatch(2);
 
     scheduler.start(() -> {
-      runs.incrementAndGet();
-      ran.countDown();
+      firstRun.countDown();
+      secondRun.countDown();
     });
-    assertTrue(ran.await(5, TimeUnit.SECONDS));
+    assertTrue(firstRun.await(5, TimeUnit.SECONDS));
     Thread.sleep(100);
     assertTimeoutPreemptively(Duration.ofSeconds(3), scheduler::shutdown);
 
-    Thread.sleep(1_000);
-    assertEquals(1, runs.get(), "the pending run fired after shutdown");
+    assertFalse(secondRun.await(1, TimeUnit.SECONDS), "the pending run fired after shutdown");
   }
 
   @Test
@@ -92,7 +90,7 @@ class CronSchedulerTest {
     scheduler.start(() -> {
       started.countDown();
       try {
-        Thread.sleep(10_000);
+        new CountDownLatch(1).await();
       } catch (InterruptedException _) {
         interrupted.countDown();
       }

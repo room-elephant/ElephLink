@@ -8,7 +8,10 @@ import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class EnvironmentConfigurationTest {
+  private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC);
 
   @Test
   void loadsCloudflare() {
@@ -73,19 +77,21 @@ class EnvironmentConfigurationTest {
 
   @Test
   void scheduleDefaultsToEveryFiveMinutes() {
-    assertEquals("*/5 * * * *", configuration(Map.of()).schedule().asString());
+    assertEquals("*/5 * * * *", configuration(Map.of()).schedule(CLOCK).asString());
   }
 
   @Test
   void loadsSchedule() {
-    assertEquals("0 * * * *", configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "0 * * * *")).schedule().asString());
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "0 * * * *"));
+
+    assertEquals("0 * * * *", configuration.schedule(CLOCK).asString());
   }
 
   @Test
   void rejectsUnparsableSchedule() {
     EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "not a cron"));
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::schedule);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> configuration.schedule(CLOCK));
 
     assertTrue(e.getMessage().startsWith(
         "'ELEPHLINK_CRON_EXPRESSION' is not a valid UNIX cron expression, got 'not a cron': "), e.getMessage());
@@ -95,7 +101,7 @@ class EnvironmentConfigurationTest {
   void rejectsScheduleThatNeverRuns() {
     EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "0 0 30 2 *"));
 
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::schedule);
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> configuration.schedule(CLOCK));
 
     assertTrue(e.getMessage().contains("never matches a date"), e.getMessage());
   }
