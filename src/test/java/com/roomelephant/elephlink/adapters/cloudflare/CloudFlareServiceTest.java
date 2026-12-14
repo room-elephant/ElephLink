@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
@@ -46,36 +45,12 @@ class CloudFlareServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CloudFlareService(new CloudflareConfig("me@example.com", "secret-key", "zone-1"),
-        Duration.ofSeconds(3), httpClient, "https://cf.test/v4");
+    service = new CloudFlareService(new CloudflareConfig("secret-key", "zone-1", Duration.ofSeconds(3)), httpClient,
+        "https://cf.test/v4");
   }
 
   @Test
-  void initSendsBearerToken() throws Exception {
-    answer("{\"success\":true,\"errors\":[],\"result\":{\"id\":\"t\",\"status\":\"active\"}}");
-
-    assertTrue(service.init());
-
-    HttpRequest request = sentRequest();
-    assertEquals(URI.create("https://cf.test/v4/user/tokens/verify"), request.uri());
-    assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {
-      "{\"success\":true,\"errors\":[],\"result\":{\"status\":\"disabled\"}}",
-      "{\"success\":true,\"errors\":[],\"result\":{\"status\":\"expired\"}}",
-      "{\"success\":false,\"errors\":[],\"result\":{\"status\":\"active\"}}",
-      "{\"success\":true,\"errors\":[],\"result\":null}"
-  })
-  void initFalseForUnusableToken(String body) throws Exception {
-    answer(body);
-
-    assertFalse(service.init());
-  }
-
-  @Test
-  void getDnsRecordEncodesNameAndSendsEmail() throws Exception {
+  void getDnsRecordEncodesNameAndSendsBearerToken() throws Exception {
     answer(list(""));
 
     service.getDnsRecord("a b.example.com");
@@ -83,8 +58,8 @@ class CloudFlareServiceTest {
     HttpRequest request = sentRequest();
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records?type=A&name=a+b.example.com"),
         request.uri());
-    assertEquals(List.of("me@example.com"), request.headers().allValues("X-Auth-Email"));
     assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
+    assertEquals(List.of(), request.headers().allValues("X-Auth-Email"));
   }
 
   @Test
@@ -93,7 +68,7 @@ class CloudFlareServiceTest {
 
     Optional<DnsRecord> found = service.getDnsRecord("home.example.com");
 
-    assertEquals(Optional.of(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "1.1.1.1", 1)), found);
+    assertEquals(Optional.of(new DnsRecord("rec-1", "home.example.com", "1.1.1.1")), found);
   }
 
   @ParameterizedTest
@@ -141,25 +116,22 @@ class CloudFlareServiceTest {
   void updateRecordPatchesById() throws Exception {
     answer("{\"success\":true,\"errors\":[],\"result\":" + RECORD + "}");
 
-    boolean updated = service.updateRecord(
-        new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "2.2.2.2", 1));
+    boolean updated = service.updateRecord(new DnsRecord("rec-1", "home.example.com", "2.2.2.2"));
 
     assertTrue(updated);
     HttpRequest request = sentRequest();
     assertEquals("PATCH", request.method());
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records/rec-1"), request.uri());
-    assertEquals(List.of("me@example.com"), request.headers().allValues("X-Auth-Email"));
-    JsonNode body = new ObjectMapper().readTree(bodyOf(request));
-    assertEquals("2.2.2.2", body.get("content").asText());
-    assertEquals("A", body.get("type").asText());
-    assertEquals("home.example.com", body.get("name").asText());
+    assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
+    ObjectMapper json = new ObjectMapper();
+    assertEquals(json.readTree("{\"content\":\"2.2.2.2\"}"), json.readTree(bodyOf(request)));
   }
 
   @Test
   void updateRecordRefusedReturnsFalse() throws Exception {
     answer("{\"success\":false,\"errors\":[{\"code\":9005,\"message\":\"Content invalid\"}]}");
 
-    assertFalse(service.updateRecord(new DnsRecord("rec-1", DnsRecord.Type.A, "home.example.com", "2.2.2.2", 1)));
+    assertFalse(service.updateRecord(new DnsRecord("rec-1", "home.example.com", "2.2.2.2")));
   }
 
   private static String list(String records) {

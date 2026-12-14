@@ -1,6 +1,6 @@
 package com.roomelephant.elephlink.infra.config;
 
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -37,7 +37,7 @@ final class EnvironmentReader {
   }
 
   /**
-   * Reads a comma-separated list, skipping empty entries.
+   * Reads a comma-separated list, skipping empty entries. Throws if the variable is missing or has no entries.
    */
   List<String> requiredList(String name) {
     return parseList(name, requiredText(name));

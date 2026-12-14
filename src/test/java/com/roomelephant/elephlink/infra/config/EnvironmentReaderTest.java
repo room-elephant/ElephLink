@@ -45,6 +45,15 @@ class EnvironmentReaderTest {
   }
 
   @Test
+  void blankFileVariableCountsAsMissing() {
+    EnvironmentReader reader = reader(Map.of("NAME_FILE", "  "));
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> reader.requiredText("NAME"));
+
+    assertEquals("'NAME' is required.", e.getMessage());
+  }
+
+  @Test
   void textFallsBackToDefault() {
     assertEquals("x", reader(Map.of()).text("NAME", "x"));
   }

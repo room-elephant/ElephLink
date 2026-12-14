@@ -1,7 +1,6 @@
 package com.roomelephant.elephlink.adapters.ipservice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -11,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.io.IOException;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -30,21 +30,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class IpServiceImplTest {
+class HttpIpServiceTest {
   @Mock
   private HttpClient httpClient;
 
-  private IpServiceImpl ipService;
+  private HttpIpService ipService;
 
   @BeforeEach
   void setUp() {
-    ipService = new IpServiceImpl(
-        new IpServiceConfig(List.of("https://ip1.test", "https://ip2.test"), Duration.ofSeconds(2)), httpClient);
-    assertTrue(ipService.init());
+    ipService = new HttpIpService(new IpServiceConfig(
+        List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
   }
 
   @Test
-  void initBuildsRequestsWithTimeout() throws Exception {
+  void sendsGetWithTimeout() throws Exception {
     answer("ip1.test", "1.2.3.4");
 
     ipService.fetchCurrentIp();
@@ -53,14 +52,6 @@ class IpServiceImplTest {
     verify(httpClient).send(captor.capture(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     assertEquals("GET", captor.getValue().method());
     assertEquals(Optional.of(Duration.ofSeconds(2)), captor.getValue().timeout());
-  }
-
-  @Test
-  void initRejectsInvalidUrl() {
-    IpServiceImpl invalid = new IpServiceImpl(
-        new IpServiceConfig(List.of("not a url with spaces"), Duration.ofSeconds(2)), httpClient);
-
-    assertFalse(invalid.init());
   }
 
   @Test
@@ -99,12 +90,13 @@ class IpServiceImplTest {
   }
 
   @Test
-  void interruptFallsThroughAndKeepsFlag() throws Exception {
+  void interruptStopsAndKeepsFlag() throws Exception {
     fail("ip1.test", new InterruptedException());
-    answer("ip2.test", "5.6.7.8");
 
-    assertEquals(Optional.of("5.6.7.8"), ipService.fetchCurrentIp());
+    assertEquals(Optional.empty(), ipService.fetchCurrentIp());
     assertTrue(Thread.interrupted());
+    verify(httpClient, never()).send(argThat(host("ip2.test")),
+        ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
   }
 
   @Test

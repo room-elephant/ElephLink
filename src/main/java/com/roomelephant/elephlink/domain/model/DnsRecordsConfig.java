@@ -5,8 +5,6 @@ import java.util.List;
 
 public record DnsRecordsConfig(
     List<String> records,
-    String cronExpression,
-    Duration timeout,
     Duration refreshInterval
 ) {
 }

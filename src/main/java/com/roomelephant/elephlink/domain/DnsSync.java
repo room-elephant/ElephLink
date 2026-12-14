@@ -1,61 +1,47 @@
 package com.roomelephant.elephlink.domain;
 
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class Core {
-  private static final Logger log = LoggerFactory.getLogger(Core.class);
+/**
+ * Keeps the configured DNS records pointing at the external IP address.
+ *
+ * <p>It remembers the IP and time of the last run in which every record was confirmed to use the external IP, so
+ * later runs skip the DNS service until the IP changes or the refresh interval passes. Not thread-safe: runs must not
+ * overlap.</p>
+ */
+public class DnsSync {
+  private static final Logger log = LoggerFactory.getLogger(DnsSync.class);
 
   private final DnsRecordsConfig dnsRecordsConfig;
   private final DnsService dnsService;
   private final IpService ipService;
-  private final TaskManager taskManager;
   private final Clock clock;
 
-  // State of the last run in which every record was confirmed to match the external IP.
   private String lastSyncedIp;
   private Instant lastSyncedAt;
 
-  public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
-              TaskManager taskManager, Clock clock) {
+  public DnsSync(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService, Clock clock) {
     this.dnsRecordsConfig = dnsRecordsConfig;
     this.dnsService = dnsService;
     this.ipService = ipService;
-    this.taskManager = taskManager;
     this.clock = clock;
   }
 
   /**
-   * Validates the configuration. Offline checks run first, so a bad cron expression or IP service URL is
-   * reported even when the network is down.
+   * Checks that every configured record exists.
    *
-   * @throws IllegalArgumentException if the configuration is invalid.
-   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if Cloudflare could not be reached.
+   * @throws IllegalArgumentException if a record is missing or the DNS service refused the request.
+   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if the request failed in a way that may
+   *         pass on a later attempt.
    */
-  public void validateConfigurations() {
-    initializeTaskManager();
-    initializeIpServices();
-    initializeDnsService();
-  }
-
-  public void start() {
-    log.debug("Configure job schedule.");
-    taskManager.execute(this::task, 0);
-    Runtime.getRuntime().addShutdownHook(new Thread(taskManager::shutdown));
-  }
-
-  private void initializeDnsService() {
-    boolean hasInitiated = dnsService.init();
-    if (!hasInitiated) {
-      throw new IllegalArgumentException("DNS service token is not valid.");
-    }
-
+  public void verifyRecords() {
     for (String dnsRecord : dnsRecordsConfig.records()) {
       Optional<DnsRecord> cfDnsRecord = dnsService.getDnsRecord(dnsRecord);
       if (cfDnsRecord.isEmpty()) {
@@ -64,19 +50,11 @@ public class Core {
     }
   }
 
-  private void initializeTaskManager() {
-    taskManager.validateCronExpression();
-  }
-
-  private void initializeIpServices() {
-    boolean hasInitialized = ipService.init();
-    if (!hasInitialized) {
-      throw new IllegalArgumentException("Invalid ip service configuration. Add only valid url.");
-    }
-  }
-
-
-  private void task() {
+  /**
+   * Makes every record point to the current external IP. The DNS service is only asked when the IP changed since
+   * the last successful run, or when the refresh interval has passed. Failures are logged, never thrown.
+   */
+  public void sync() {
     Optional<String> curr = ipService.fetchCurrentIp();
     if (curr.isEmpty()) {
       log.warn("Unable to fetch external IP.");

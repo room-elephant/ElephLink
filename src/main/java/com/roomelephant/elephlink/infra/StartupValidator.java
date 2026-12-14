@@ -1,14 +1,15 @@
 package com.roomelephant.elephlink.infra;
 
-import com.roomelephant.elephlink.domain.model.ErrorMessages;
+import com.roomelephant.elephlink.common.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.RequestFailedException;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Validates the configuration at startup, retrying with backoff while Cloudflare can't be reached. This covers a
- * host that starts before its network is up. A configuration error still fails straight away.
+ * Runs a startup check, retrying with backoff from 5 seconds up to 5 minutes while it fails with
+ * {@link RequestFailedException}. This covers a host that starts before its network is up. Any other error fails
+ * straight away.
  */
 public final class StartupValidator {
   private static final Logger log = LoggerFactory.getLogger(StartupValidator.class);

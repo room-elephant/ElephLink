@@ -21,7 +21,7 @@ your Internet Service Provider assigns you a dynamic IP address.
 ## 🚀 Features
 
 - Seamless integration with the Cloudflare v4 API.
-- Supports multiple DNS records across different domains.
+- Supports multiple DNS records in one Cloudflare zone.
 - Periodic IP checking with cron-based scheduling.
 - Pluggable IP detection services using a configurable list of providers.
 - All configuration is done through environment variables, making it perfect for containerized deployments.
@@ -29,7 +29,7 @@ your Internet Service Provider assigns you a dynamic IP address.
 ## ⚙️ How it Works
 
 1. **IP Detection**: Regularly checks your public IP using one or more external services (at your choice).
-2. **Cloudflare Validation**: Authenticates with Cloudflare and verifies your DNS records.
+2. **Cloudflare Validation**: Checks that your DNS records exist in Cloudflare.
 3. **DNS Update**: If your public IP changes, automatically updates the specified Cloudflare DNS records.
 4. **Scheduling**: Runs on a user-defined schedule (e.g. every few minutes) using cron expressions.
 
@@ -40,7 +40,7 @@ your Internet Service Provider assigns you a dynamic IP address.
 - A Cloudflare account: https://dash.cloudflare.com/sign-up
 - A registered domain name managed by Cloudflare.
 - An `A` record (IPv4 only, see [Scope](#scope)) created in your Cloudflare DNS dashboard that you want to keep updated. The initial IP can be a placeholder like `1.1.1.1`.
-- A Cloudflare API Token: https://dash.cloudflare.com/profile/api-tokens
+- A Cloudflare API Token with the `Zone.DNS: Edit` permission: https://dash.cloudflare.com/profile/api-tokens
 
 | Type | Name       | Content | Proxy status | TTL  | 
 |------|------------|---------|--------------|------|
@@ -52,7 +52,6 @@ your Internet Service Provider assigns you a dynamic IP address.
 docker run \
   --name elephlink \
   --restart unless-stopped \
-  -e ELEPHLINK_CLOUDFLARE_EMAIL=user@example.com \
   -e ELEPHLINK_CLOUDFLARE_KEY=YOUR_CLOUDFLARE_API_TOKEN \
   -e ELEPHLINK_CLOUDFLARE_ZONE_ID=YOUR_ZONE_ID \
   -e ELEPHLINK_DNS_RECORDS=subdomain.yourdomain.com,another.yourdomain.com \
@@ -68,7 +67,6 @@ services:
     image: roomelephant/elephlink:latest
     restart: unless-stopped
     environment:
-      ELEPHLINK_CLOUDFLARE_EMAIL: user@example.com
       ELEPHLINK_CLOUDFLARE_KEY: YOUR_CLOUDFLARE_API_TOKEN
       ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
       ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com,another.yourdomain.com
@@ -83,8 +81,7 @@ ElephLink is configured only with environment variables.
 
 | Environment variable                 | Required | Default                                                                    | Description                                                                                                                                                                 |
 |--------------------------------------|----------|----------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ELEPHLINK_CLOUDFLARE_EMAIL`         | yes      |                                                                            | The email associated with your Cloudflare account.                                                                                                                          |
-| `ELEPHLINK_CLOUDFLARE_KEY`           | yes      |                                                                            | Your Cloudflare API token or Global API key.                                                                                                                                |
+| `ELEPHLINK_CLOUDFLARE_KEY`           | yes      |                                                                            | A Cloudflare API token with the `Zone.DNS: Edit` permission for the zone. Global API keys are not supported.                                                                                                                                |
 | `ELEPHLINK_CLOUDFLARE_ZONE_ID`       | yes      |                                                                            | The Zone ID of your domain, found on the "Overview" page in the Cloudflare dashboard.                                                                                       |
 | `ELEPHLINK_DNS_RECORDS`              | yes      |                                                                            | Comma-separated DNS records to keep updated.                                                                                                                                |
 | `ELEPHLINK_CRON_EXPRESSION`          | no       | `*/5 * * * *`                                                              | UNIX cron expression for the update schedule. The default runs every 5 minutes. |
@@ -117,7 +114,6 @@ services:
   elephlink:
     image: roomelephant/elephlink:latest
     environment:
-      ELEPHLINK_CLOUDFLARE_EMAIL: user@example.com
       ELEPHLINK_CLOUDFLARE_KEY_FILE: /run/secrets/cloudflare_key
       ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
       ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com
