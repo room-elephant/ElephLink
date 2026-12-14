@@ -39,25 +39,32 @@ public class HttpIpService implements IpService {
       if (Thread.currentThread().isInterrupted()) {
         return Optional.empty();
       }
-      HttpResponse<String> response = request(request);
-
-      if (response == null) {
-        continue;
+      Optional<String> ip = fetchIp(request);
+      if (ip.isPresent()) {
+        return ip;
       }
-
-      int status = response.statusCode();
-      if (status < OK || status >= MULTIPLE_CHOICES) {
-        log.warn("{} answered with HTTP status {}.", request.uri(), status);
-        continue;
-      }
-
-      String ip = response.body().trim();
-      if (ipv4Pattern.matcher(ip).matches()) {
-        return Optional.of(ip);
-      }
-      log.warn("{} did not answer with an IPv4 address.", request.uri());
     }
 
+    return Optional.empty();
+  }
+
+  private Optional<String> fetchIp(HttpRequest request) {
+    HttpResponse<String> response = request(request);
+    if (response == null) {
+      return Optional.empty();
+    }
+
+    int status = response.statusCode();
+    if (status < OK || status >= MULTIPLE_CHOICES) {
+      log.warn("{} answered with HTTP status {}.", request.uri(), status);
+      return Optional.empty();
+    }
+
+    String ip = response.body().trim();
+    if (ipv4Pattern.matcher(ip).matches()) {
+      return Optional.of(ip);
+    }
+    log.warn("{} did not answer with an IPv4 address.", request.uri());
     return Optional.empty();
   }
 
