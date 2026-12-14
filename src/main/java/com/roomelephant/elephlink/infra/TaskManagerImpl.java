@@ -29,13 +29,20 @@ public class TaskManagerImpl implements TaskManager {
   }
 
   @Override
-  public boolean validateCronExpression() {
+  public void validateCronExpression() {
+    String expression = dnsRecordsConfig.cronExpression();
+    Cron parsed;
     try {
-      cron = parser.parse(dnsRecordsConfig.cronExpression());
-    } catch (Exception e) {
-      return false;
+      parsed = parser.parse(expression);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("Cron expression '" + expression
+          + "' is not valid: " + ErrorMessages.describe(e) + ". Please use a UNIX cron expression.", e);
     }
-    return true;
+    if (ExecutionTime.forCron(parsed).nextExecution(ZonedDateTime.now()).isEmpty()) {
+      throw new IllegalArgumentException("Cron expression '" + expression
+          + "' never matches a date, so the records would never be updated. Please use a different one.");
+    }
+    cron = parsed;
   }
 
   @Override
@@ -57,13 +64,16 @@ public class TaskManagerImpl implements TaskManager {
     ZonedDateTime now = ZonedDateTime.now();
     Optional<ZonedDateTime> nextExecution = executionTime.nextExecution(now);
 
-    if (nextExecution.isPresent()) {
-      Duration between = Duration.between(now, nextExecution.get());
-      log.info("Next execution time: {}.", nextExecution.get());
-      long delay = between.toMillis();
-
-      execute(task, delay);
+    if (nextExecution.isEmpty()) {
+      log.error("Cron expression '{}' has no next execution time. No further updates will run; stopping.",
+          dnsRecordsConfig.cronExpression());
+      executor.shutdown();
+      return;
     }
+
+    Duration between = Duration.between(now, nextExecution.get());
+    log.info("Next execution time: {}.", nextExecution.get());
+    execute(task, between.toMillis());
   }
 
   @Override

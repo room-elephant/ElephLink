@@ -68,10 +68,7 @@ public class Core {
   }
 
   private void initializeTaskManager() {
-    boolean hasValidExpression = taskManager.validateCronExpression();
-    if (!hasValidExpression) {
-      throw new IllegalArgumentException("Cron expression is not valid. Please insert a UNIX cron expression.");
-    }
+    taskManager.validateCronExpression();
   }
 
   private void initializeIpServices() {
