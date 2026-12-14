@@ -3,7 +3,6 @@ package com.roomelephant.elephlink.adapters.ipservice;
 import com.roomelephant.elephlink.domain.IpService;
 import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -20,27 +19,16 @@ public class IpServiceImpl implements IpService {
 
   private static final Pattern ipv4Pattern = Pattern.compile("^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$");
 
-  private final IpServiceConfig config;
   private final HttpClient httpClient;
-  private List<HttpRequest> requests;
+  private final List<HttpRequest> requests;
 
   public IpServiceImpl(IpServiceConfig config, HttpClient httpClient) {
-    this.config = config;
     this.httpClient = httpClient;
-  }
-
-  @Override
-  public boolean init() {
-    try {
-      requests = config.services().stream().map(ipService -> HttpRequest.newBuilder()
-          .uri(URI.create(ipService))
-          .timeout(config.timeout())
-          .GET()
-          .build()).toList();
-    } catch (Exception _) {
-      return false;
-    }
-    return true;
+    this.requests = config.services().stream().map(service -> HttpRequest.newBuilder()
+        .uri(service)
+        .timeout(config.timeout())
+        .GET()
+        .build()).toList();
   }
 
   @Override

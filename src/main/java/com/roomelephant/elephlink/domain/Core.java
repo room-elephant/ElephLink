@@ -32,25 +32,12 @@ public class Core {
   }
 
   /**
-   * Validates the configuration. Offline checks run first, so a bad cron expression or IP service URL is
-   * reported even when the network is down.
+   * Checks that every configured record exists.
    *
-   * @throws IllegalArgumentException if the configuration is invalid.
-   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if Cloudflare could not be reached.
+   * @throws IllegalArgumentException if a record is missing or the DNS service refused the request.
+   * @throws com.roomelephant.elephlink.domain.model.RequestFailedException if the DNS service could not be reached.
    */
-  public void validateConfigurations() {
-    initializeTaskManager();
-    initializeIpServices();
-    initializeDnsService();
-  }
-
-  public void start() {
-    log.debug("Configure job schedule.");
-    taskManager.execute(this::task, 0);
-    Runtime.getRuntime().addShutdownHook(new Thread(taskManager::shutdown));
-  }
-
-  private void initializeDnsService() {
+  public void verifyRecords() {
     for (String dnsRecord : dnsRecordsConfig.records()) {
       Optional<DnsRecord> cfDnsRecord = dnsService.getDnsRecord(dnsRecord);
       if (cfDnsRecord.isEmpty()) {
@@ -59,17 +46,11 @@ public class Core {
     }
   }
 
-  private void initializeTaskManager() {
-    taskManager.validateCronExpression();
+  public void start() {
+    log.debug("Configure job schedule.");
+    taskManager.execute(this::task, 0);
+    Runtime.getRuntime().addShutdownHook(new Thread(taskManager::shutdown));
   }
-
-  private void initializeIpServices() {
-    boolean hasInitialized = ipService.init();
-    if (!hasInitialized) {
-      throw new IllegalArgumentException("Invalid ip service configuration. Add only valid url.");
-    }
-  }
-
 
   private void task() {
     Optional<String> curr = ipService.fetchCurrentIp();

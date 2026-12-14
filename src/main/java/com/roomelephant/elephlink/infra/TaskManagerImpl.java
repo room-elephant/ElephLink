@@ -1,12 +1,8 @@
 package com.roomelephant.elephlink.infra;
 
 import com.cronutils.model.Cron;
-import com.cronutils.model.CronType;
-import com.cronutils.model.definition.CronDefinitionBuilder;
 import com.cronutils.model.time.ExecutionTime;
-import com.cronutils.parser.CronParser;
 import com.roomelephant.elephlink.domain.TaskManager;
-import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,32 +17,13 @@ import org.slf4j.LoggerFactory;
 public class TaskManagerImpl implements TaskManager {
   private static final Logger log = LoggerFactory.getLogger(TaskManagerImpl.class);
 
-  private final DnsRecordsConfig dnsRecordsConfig;
+  private final Cron cron;
   private final Clock clock;
   private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
-  private final CronParser parser = new CronParser(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX));
-  private Cron cron;
 
-  public TaskManagerImpl(DnsRecordsConfig dnsRecordsConfig, Clock clock) {
-    this.dnsRecordsConfig = dnsRecordsConfig;
+  public TaskManagerImpl(Cron cron, Clock clock) {
+    this.cron = cron;
     this.clock = clock;
-  }
-
-  @Override
-  public void validateCronExpression() {
-    String expression = dnsRecordsConfig.cronExpression();
-    Cron parsed;
-    try {
-      parsed = parser.parse(expression);
-    } catch (IllegalArgumentException e) {
-      throw new IllegalArgumentException("Cron expression '" + expression
-          + "' is not valid: " + ErrorMessages.describe(e) + ". Please use a UNIX cron expression.", e);
-    }
-    if (ExecutionTime.forCron(parsed).nextExecution(ZonedDateTime.now(clock)).isEmpty()) {
-      throw new IllegalArgumentException("Cron expression '" + expression
-          + "' never matches a date, so the records would never be updated. Please use a different one.");
-    }
-    cron = parsed;
   }
 
   @Override
@@ -67,7 +44,7 @@ public class TaskManagerImpl implements TaskManager {
     Optional<Duration> delay = delayUntilNextRun();
     if (delay.isEmpty()) {
       log.error("Cron expression '{}' has no next execution time. No further updates will run; stopping.",
-          dnsRecordsConfig.cronExpression());
+          cron.asString());
       executor.shutdown();
       return;
     }

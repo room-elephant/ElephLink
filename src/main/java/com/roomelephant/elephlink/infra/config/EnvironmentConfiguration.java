@@ -1,9 +1,18 @@
 package com.roomelephant.elephlink.infra.config;
 
+import com.cronutils.model.Cron;
+import com.cronutils.model.CronType;
+import com.cronutils.model.definition.CronDefinitionBuilder;
+import com.cronutils.model.time.ExecutionTime;
+import com.cronutils.parser.CronParser;
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
+import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -29,6 +38,8 @@ public class EnvironmentConfiguration {
   static final String DEFAULT_CRON_EXPRESSION = "*/5 * * * *";
   private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
   private static final Duration DEFAULT_REFRESH_INTERVAL = Duration.ofHours(1);
+  private static final CronParser CRON_PARSER =
+      new CronParser(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX));
 
   private final EnvironmentReader env;
 
@@ -49,14 +60,51 @@ public class EnvironmentConfiguration {
   public DnsRecordsConfig dnsRecords() {
     return new DnsRecordsConfig(
         env.requiredList(DNS_RECORDS),
-        env.text(CRON_EXPRESSION, DEFAULT_CRON_EXPRESSION),
         env.seconds(DNS_TIMEOUT, DEFAULT_TIMEOUT),
         env.seconds(REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL));
   }
 
+  /**
+   * Reads the update schedule, which must be a UNIX cron expression that matches at least one future date.
+   */
+  public Cron schedule() {
+    String expression = env.text(CRON_EXPRESSION, DEFAULT_CRON_EXPRESSION);
+    Cron cron;
+    try {
+      cron = CRON_PARSER.parse(expression);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("'" + CRON_EXPRESSION + "' is not a valid UNIX cron expression, got '"
+          + expression + "': " + ErrorMessages.describe(e), e);
+    }
+    if (ExecutionTime.forCron(cron).nextExecution(ZonedDateTime.now()).isEmpty()) {
+      throw new IllegalArgumentException("'" + CRON_EXPRESSION + "' never matches a date, so the records would "
+          + "never be updated, got '" + expression + "'.");
+    }
+    return cron;
+  }
+
   public IpServiceConfig ipServices() {
     return new IpServiceConfig(
-        env.list(IP_SERVICES, DEFAULT_IP_SERVICES),
+        env.list(IP_SERVICES, DEFAULT_IP_SERVICES).stream().map(EnvironmentConfiguration::ipServiceUri).toList(),
         env.seconds(IP_TIMEOUT, DEFAULT_TIMEOUT));
+  }
+
+  private static URI ipServiceUri(String value) {
+    URI uri;
+    try {
+      uri = new URI(value);
+    } catch (URISyntaxException e) {
+      throw new IllegalArgumentException(invalidIpService(value, ErrorMessages.describe(e)), e);
+    }
+    String scheme = uri.getScheme();
+    boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    if (!web || uri.getHost() == null) {
+      throw new IllegalArgumentException(invalidIpService(value, "use an http or https URL with a host"));
+    }
+    return uri;
+  }
+
+  private static String invalidIpService(String value, String reason) {
+    return "'" + IP_SERVICES + "' has an invalid URL '" + value + "': " + reason + ".";
   }
 }

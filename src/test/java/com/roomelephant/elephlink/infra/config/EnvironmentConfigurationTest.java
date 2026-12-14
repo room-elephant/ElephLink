@@ -2,14 +2,18 @@ package com.roomelephant.elephlink.infra.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class EnvironmentConfigurationTest {
 
@@ -35,11 +39,10 @@ class EnvironmentConfigurationTest {
   void loadsDnsRecords() {
     Map<String, String> env = Map.of(
         "ELEPHLINK_DNS_RECORDS", " a.example.com, b.example.com ,,",
-        "ELEPHLINK_CRON_EXPRESSION", "0 * * * *",
         "ELEPHLINK_DNS_TIMEOUT_SECONDS", "3",
         "ELEPHLINK_REFRESH_INTERVAL_SECONDS", "600");
 
-    assertEquals(new DnsRecordsConfig(List.of("a.example.com", "b.example.com"), "0 * * * *",
+    assertEquals(new DnsRecordsConfig(List.of("a.example.com", "b.example.com"),
         Duration.ofSeconds(3), Duration.ofSeconds(600)), configuration(env).dnsRecords());
   }
 
@@ -47,14 +50,13 @@ class EnvironmentConfigurationTest {
   void dnsRecordsDefaults() {
     DnsRecordsConfig config = configuration(Map.of("ELEPHLINK_DNS_RECORDS", "a.example.com")).dnsRecords();
 
-    assertEquals("*/5 * * * *", config.cronExpression());
     assertEquals(Duration.ofSeconds(1), config.timeout());
     assertEquals(Duration.ofHours(1), config.refreshInterval());
   }
 
   @Test
   void recordsAreRequired() {
-    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "*/5 * * * *"));
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_DNS_TIMEOUT_SECONDS", "3"));
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::dnsRecords);
 
@@ -62,19 +64,61 @@ class EnvironmentConfigurationTest {
   }
 
   @Test
+  void scheduleDefaultsToEveryFiveMinutes() {
+    assertEquals("*/5 * * * *", configuration(Map.of()).schedule().asString());
+  }
+
+  @Test
+  void loadsSchedule() {
+    assertEquals("0 * * * *", configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "0 * * * *")).schedule().asString());
+  }
+
+  @Test
+  void rejectsUnparsableSchedule() {
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "not a cron"));
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::schedule);
+
+    assertTrue(e.getMessage().startsWith(
+        "'ELEPHLINK_CRON_EXPRESSION' is not a valid UNIX cron expression, got 'not a cron': "), e.getMessage());
+  }
+
+  @Test
+  void rejectsScheduleThatNeverRuns() {
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_CRON_EXPRESSION", "0 0 30 2 *"));
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::schedule);
+
+    assertTrue(e.getMessage().contains("never matches a date"), e.getMessage());
+  }
+
+  @Test
   void ipServicesDefaults() {
-    assertEquals(new IpServiceConfig(EnvironmentConfiguration.DEFAULT_IP_SERVICES, Duration.ofSeconds(1)),
-        configuration(Map.of()).ipServices());
+    IpServiceConfig config = configuration(Map.of()).ipServices();
+
+    assertEquals(EnvironmentConfiguration.DEFAULT_IP_SERVICES.stream().map(URI::create).toList(), config.services());
+    assertEquals(Duration.ofSeconds(1), config.timeout());
   }
 
   @Test
   void loadsIpServices() {
     Map<String, String> env = Map.of(
-        "ELEPHLINK_IP_SERVICES", "https://ip1.test, https://ip2.test",
+        "ELEPHLINK_IP_SERVICES", "https://ip1.test, http://ip2.test/ip",
         "ELEPHLINK_IP_TIMEOUT_SECONDS", "7");
 
-    assertEquals(new IpServiceConfig(List.of("https://ip1.test", "https://ip2.test"), Duration.ofSeconds(7)),
-        configuration(env).ipServices());
+    assertEquals(new IpServiceConfig(List.of(URI.create("https://ip1.test"), URI.create("http://ip2.test/ip")),
+        Duration.ofSeconds(7)), configuration(env).ipServices());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"not a url with spaces", "ftp://ip.test", "ip.test", "https:///ip"})
+  void rejectsInvalidIpService(String service) {
+    EnvironmentConfiguration configuration = configuration(Map.of("ELEPHLINK_IP_SERVICES", service));
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, configuration::ipServices);
+
+    assertTrue(e.getMessage().startsWith("'ELEPHLINK_IP_SERVICES' has an invalid URL '" + service + "': "),
+        e.getMessage());
   }
 
   private static EnvironmentConfiguration configuration(Map<String, String> env) {

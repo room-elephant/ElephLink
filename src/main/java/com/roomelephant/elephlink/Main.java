@@ -34,7 +34,7 @@ public class Main {
       EnvironmentConfiguration configuration = new EnvironmentConfiguration();
 
       DnsRecordsConfig dnsRecordsConfig = configuration.dnsRecords();
-      TaskManager taskManager = new TaskManagerImpl(dnsRecordsConfig, clock);
+      TaskManager taskManager = new TaskManagerImpl(configuration.schedule(), clock);
 
       CloudflareConfig cloudflareConfig = configuration.cloudflare();
       DnsService dnsService = new CloudFlareService(cloudflareConfig, dnsRecordsConfig.timeout(), httpClient,
@@ -51,7 +51,7 @@ public class Main {
       return;
     }
 
-    if (!new StartupValidator(Thread::sleep).validate(core::validateConfigurations)) {
+    if (!new StartupValidator(Thread::sleep).validate(core::verifyRecords)) {
       System.exit(1);
       return;
     }

@@ -2,17 +2,10 @@ package com.roomelephant.elephlink.domain;
 
 /**
  * The {@code TaskManager} interface defines the contract for managing and executing scheduled tasks.
- * Implementations of this interface are responsible for validating cron expressions,
- * scheduling tasks for execution, and cleanly shutting down the task management service.
+ * Implementations of this interface are responsible for scheduling tasks for execution and cleanly shutting down
+ * the task management service.
  */
 public interface TaskManager {
-  /**
-   * Validates the configured cron expression: it must parse and must match at least one future date.
-   *
-   * @throws IllegalArgumentException if the cron expression is invalid or never runs.
-   */
-  void validateCronExpression();
-
   /**
    * Executes a given task after a specified delay.
    * The task will be executed once after the initial delay. For recurring tasks
