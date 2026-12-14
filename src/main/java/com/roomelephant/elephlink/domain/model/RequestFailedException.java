@@ -5,7 +5,10 @@ public class RequestFailedException extends RuntimeException {
     super(reason);
   }
 
+  /**
+   * Adds the cause's description to the reason, so the message alone says what went wrong.
+   */
   public RequestFailedException(String reason, Exception e) {
-    super(reason, e);
+    super(reason + ": " + ErrorMessages.describe(e), e);
   }
 }

@@ -38,7 +38,7 @@ class CfRequest {
     try {
       body = objectMapper.writeValueAsString(rawBody);
     } catch (JsonProcessingException e) {
-      throw new RequestFailedException("Failed to parse response.", e);
+      throw new RequestFailedException("Could not serialize the request body for Cloudflare", e);
     }
     HttpRequest.Builder builder = HttpRequest.newBuilder()
         .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
@@ -59,21 +59,21 @@ class CfRequest {
     try {
       response = SharedHttpClient.getClient().send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
-      log.debug("Request to '{}' took more than the defined timeout of '{}' milliseconds.", url, timeout, e);
-      throw new RequestFailedException(
-          "Request to '" + url + "' took more than the defined timeout of '" + timeout.toMillis() + "' milliseconds." + url, e);
+      log.debug("Request to '{}' took more than {} milliseconds.", url, timeout.toMillis(), e);
+      throw new RequestFailedException("Cloudflare did not answer '" + url + "' within " + timeout.toMillis()
+          + " milliseconds.");
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      log.debug("Failed to make request to '{}'. timeout is '{}' milliseconds.", url, timeout, e);
-      throw new RequestFailedException("Interrupted while making request to " + url, e);
+      log.debug("Interrupted while calling '{}'.", url, e);
+      throw new RequestFailedException("Interrupted while calling Cloudflare at '" + url + "'.");
     } catch (Exception e) {
-      log.debug("Failed to make request to {}. timeout is '{}' milliseconds.", url, timeout, e);
-      throw new RequestFailedException("Failed to make request to " + url, e);
+      log.debug("Failed to call '{}'.", url, e);
+      throw new RequestFailedException("Could not reach Cloudflare at '" + url + "'", e);
     }
 
     int status = response.statusCode();
     if (status == TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
-      throw new RequestFailedException("Request to " + url + " failed with HTTP status " + status + ".");
+      throw new RequestFailedException("Cloudflare answered '" + url + "' with HTTP status " + status + ".");
     }
     if (status == UNAUTHORIZED || status == FORBIDDEN) {
       throw new IllegalArgumentException("Cloudflare rejected the credentials for " + url + " (HTTP " + status + "): "
@@ -83,7 +83,7 @@ class CfRequest {
     try {
       return objectMapper.readValue(response.body(), clazz);
     } catch (JsonProcessingException e) {
-      throw new RequestFailedException("Failed to parse " + clazz.getName() + " response.", e);
+      throw new RequestFailedException("Could not read Cloudflare's answer to '" + url + "'", e);
     }
   }
 

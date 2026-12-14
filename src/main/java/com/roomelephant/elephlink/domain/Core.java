@@ -2,6 +2,7 @@ package com.roomelephant.elephlink.domain;
 
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
+import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -102,7 +103,9 @@ public class Core {
         allSynced &= syncRecord(recordName, currentIp);
       } catch (Exception e) {
         allSynced = false;
-        log.warn("Something went wrong updating cloudflare record '{}' to use ip {}.", recordName, currentIp, e);
+        log.warn("Could not update cloudflare record '{}' to use ip {}: {}", recordName, currentIp,
+            ErrorMessages.describe(e));
+        log.debug("Failed to update cloudflare record '{}'.", recordName, e);
       }
     }
 

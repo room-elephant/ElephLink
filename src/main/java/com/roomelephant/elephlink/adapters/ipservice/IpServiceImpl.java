@@ -2,6 +2,7 @@ package com.roomelephant.elephlink.adapters.ipservice;
 
 import com.roomelephant.elephlink.adapters.SharedHttpClient;
 import com.roomelephant.elephlink.domain.IpService;
+import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -67,7 +68,8 @@ public class IpServiceImpl implements IpService {
       log.debug("Interrupted while fetching current IP from {}.", request.uri(), e);
       return null;
     } catch (Exception e) {
-      log.warn("Failed to fetch current IP from {}.", request.uri(), e);
+      log.warn("Could not fetch the current IP from {}: {}", request.uri(), ErrorMessages.describe(e));
+      log.debug("Failed to fetch current IP from {}.", request.uri(), e);
       return null;
     }
   }

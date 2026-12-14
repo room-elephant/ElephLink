@@ -5,28 +5,15 @@ import static com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigura
 import static com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigurationLoader.IpServicesProperties.TIMEOUT;
 
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
-import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 
 public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServiceConfig> {
 
   @Override
   protected IpServiceConfig convert(Map<String, Object> ymlConfig) {
-    Object o = ymlConfig.get(IP_SERVICES.key());
-    Duration timeout = getDuration(ymlConfig, TIMEOUT.key());
-
-    List<String> list = switch (o) {
-      case List<?> casted -> castToListString(casted);
-      case String casted -> List.of(casted);
-      case null, default ->
-          throw new IllegalArgumentException("Invalid ip services configuration. Invalid format for services.");
-
-    };
-
     return IpServiceConfig.builder()
-        .services(list)
-        .timeout(timeout)
+        .services(getRequiredStringList(ymlConfig, IP_SERVICES.key()))
+        .timeout(getDuration(ymlConfig, TIMEOUT.key()))
         .build();
 
   }

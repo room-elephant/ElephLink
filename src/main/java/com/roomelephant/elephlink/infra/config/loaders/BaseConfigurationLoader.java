@@ -5,6 +5,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -39,11 +40,16 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
     Map<String, Object> ymlConfig = ymlLoader.parse(configPath.toString());
 
     if (ymlConfig == null) {
-      throw new IllegalArgumentException("No configurations found in file " + fileName + ".");
+      throw new IllegalArgumentException("No configurations found in file '" + configPath + "'.");
     }
 
-    T config = convert(ymlConfig);
-    log.debug("Loaded configuration file '{}': {}", fileName, config);
+    T config;
+    try {
+      config = convert(ymlConfig);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("In '" + configPath + "': " + e.getMessage(), e);
+    }
+    log.debug("Loaded configuration file '{}': {}", configPath, config);
     return config;
   }
 
@@ -51,11 +57,40 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
 
   protected abstract String getFileName();
 
-  protected List<String> castToListString(List<?> casted) {
-    return casted.stream()
-        .filter(String.class::isInstance)
-        .map(String.class::cast)
-        .toList();
+  /**
+   * Reads a setting that is either one text value or a list of them, and requires at least one entry.
+   */
+  protected static List<String> getRequiredStringList(Map<String, Object> ymlConfig, String key) {
+    Object raw = ymlConfig.get(key);
+    List<?> values = switch (raw) {
+      case List<?> list -> list;
+      case String text -> List.of(text);
+      case null -> throw new IllegalArgumentException("'" + key + "' is required.");
+      default -> throw new IllegalArgumentException("'" + key + "' must be a text value or a list of them, got: " + raw);
+    };
+
+    List<String> result = new ArrayList<>();
+    for (Object value : values) {
+      if (!(value instanceof String text) || text.isBlank()) {
+        throw new IllegalArgumentException("'" + key + "' must only contain text values, got: " + value);
+      }
+      result.add(text);
+    }
+    if (result.isEmpty()) {
+      throw new IllegalArgumentException("'" + key + "' must have at least one entry.");
+    }
+    return List.copyOf(result);
+  }
+
+  protected static String getRequiredString(Map<String, Object> ymlConfig, String key) {
+    Object raw = ymlConfig.get(key);
+    if (raw == null || (raw instanceof String text && text.isBlank())) {
+      throw new IllegalArgumentException("'" + key + "' is required.");
+    }
+    if (!(raw instanceof String text)) {
+      throw new IllegalArgumentException("'" + key + "' must be a text value. Put it in quotes.");
+    }
+    return text;
   }
 
   protected static Duration getDuration(Map<String, Object> ymlConfig, String key) {

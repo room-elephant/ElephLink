@@ -8,7 +8,6 @@ import static com.roomelephant.elephlink.infra.config.loaders.RecordsConfigurati
 
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,30 +17,13 @@ public class RecordsConfigurationLoader extends BaseConfigurationLoader<DnsRecor
 
   @Override
   protected DnsRecordsConfig convert(Map<String, Object> ymlConfig) {
-    Object o = ymlConfig.get(RECORDS.key());
-
-    List<String> list = switch (o) {
-      case List<?> casted -> castToListString(casted);
-      case String casted -> List.of(casted);
-      case null, default ->
-          throw new IllegalArgumentException("Invalid dns records configuration. Invalid format for dns records.");
-    };
-
     return DnsRecordsConfig.builder()
-        .records(list)
-        .cronExpression(getAndValidateString(ymlConfig, CRON.key()))
+        .records(getRequiredStringList(ymlConfig, RECORDS.key()))
+        .cronExpression(getRequiredString(ymlConfig, CRON.key()))
         .timeout(getDuration(ymlConfig, TIMEOUT.key()))
         .refreshInterval(getRefreshInterval(ymlConfig))
         .build();
 
-  }
-
-  private String getAndValidateString(Map<String, Object> ymlConfig, String key) {
-    String textConfig = (String) ymlConfig.get(key);
-    if (textConfig == null || textConfig.isEmpty()) {
-      throw new IllegalArgumentException("Invalid dns records configuration. " + key + " is required.");
-    }
-    return textConfig;
   }
 
   private Duration getRefreshInterval(Map<String, Object> ymlConfig) {
@@ -52,7 +34,7 @@ public class RecordsConfigurationLoader extends BaseConfigurationLoader<DnsRecor
     }
     if (!(raw instanceof Number minutes) || minutes.longValue() <= 0) {
       throw new IllegalArgumentException(
-          "Invalid dns records configuration. " + REFRESH_INTERVAL.key() + " must be a positive number of minutes.");
+          "'" + REFRESH_INTERVAL.key() + "' must be a positive number of minutes, got: " + raw);
     }
     return Duration.ofMinutes(minutes.longValue());
   }
