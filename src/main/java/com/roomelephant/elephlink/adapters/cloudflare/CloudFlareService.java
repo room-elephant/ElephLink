@@ -12,10 +12,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class CloudFlareService implements DnsService {
+  private static final Logger log = LoggerFactory.getLogger(CloudFlareService.class);
+
   private static final String TOKEN_VALIDATION_URL = "/user/tokens/verify";
   private static final String LIST_RECORDS = "/zones/%s/dns_records?type=%s&name=%s";
   private static final String UPDATE_RECORDS = "/zones/%s/dns_records/%s";
@@ -36,7 +38,7 @@ public class CloudFlareService implements DnsService {
     Map<String, String> headers = Map.of(AUTHORIZATION, BEARER + cloudflareConfig.key());
     TokenVerifyResponse response = client.get(TOKEN_VALIDATION_URL, headers, TokenVerifyResponse.class);
 
-    return response.isSuccess() && response.getResult() != null && ACTIVE.equals(response.getResult().getStatus());
+    return response.success() && response.result() != null && ACTIVE.equals(response.result().status());
   }
 
   @Override
@@ -46,11 +48,11 @@ public class CloudFlareService implements DnsService {
         URLEncoder.encode(recordName, StandardCharsets.UTF_8));
     DnsRecordsResponse response = client.get(requestUrl, headers, DnsRecordsResponse.class);
 
-    if (!response.isSuccess()) {
+    if (!response.success()) {
       throw new IllegalArgumentException(
           "Cloudflare refused to list record '" + recordName + "': " + response.describeErrors() + ".");
     }
-    List<DnsRecordsResponse.RecordResponse> records = response.getResult();
+    List<DnsRecordsResponse.RecordResponse> records = response.result();
     if (records == null || records.isEmpty()) {
       return Optional.empty();
     }
@@ -61,23 +63,23 @@ public class CloudFlareService implements DnsService {
 
     DnsRecordsResponse.RecordResponse rawDnsRecord = records.getFirst();
     return Optional.of(new DnsRecord(
-        rawDnsRecord.getId(),
-        DnsRecord.Type.valueOf(rawDnsRecord.getType().name()),
-        rawDnsRecord.getName(),
-        rawDnsRecord.getContent(),
-        rawDnsRecord.getTtl()
+        rawDnsRecord.id(),
+        DnsRecord.Type.valueOf(rawDnsRecord.type().name()),
+        rawDnsRecord.name(),
+        rawDnsRecord.content(),
+        rawDnsRecord.ttl()
     ));
   }
 
   @Override
   public boolean updateRecord(DnsRecord dnsRecord) {
     Map<String, String> headers = getAuthHeaders();
-    String requestUrl = String.format(UPDATE_RECORDS, cloudflareConfig.zoneIdentifier(), dnsRecord.getId());
+    String requestUrl = String.format(UPDATE_RECORDS, cloudflareConfig.zoneIdentifier(), dnsRecord.id());
 
     UpdateRecordResponse response = client.patch(requestUrl, headers, dnsRecord, UpdateRecordResponse.class);
 
-    if (!response.isSuccess()) {
-      log.warn("Cloudflare refused to update record '{}': {}.", dnsRecord.getName(), response.describeErrors());
+    if (!response.success()) {
+      log.warn("Cloudflare refused to update record '{}': {}.", dnsRecord.name(), response.describeErrors());
       return false;
     }
     return true;

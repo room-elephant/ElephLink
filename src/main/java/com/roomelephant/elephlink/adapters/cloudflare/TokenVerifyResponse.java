@@ -2,20 +2,17 @@ package com.roomelephant.elephlink.adapters.cloudflare;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-@Getter
-@Setter
-class TokenVerifyResponse extends CfResponse {
-  private Result result;
+record TokenVerifyResponse(
+    boolean success,
+    List<CfError> errors,
+    Result result
+) implements CfResponse {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  @Getter
-  @Setter
-  public static class Result {
-    private Status status;
+  record Result(Status status) {
   }
 
   enum Status {

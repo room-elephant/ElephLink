@@ -25,10 +25,12 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class Main {
+  private static final Logger log = LoggerFactory.getLogger(Main.class);
+
   private static final Duration INITIAL_RETRY_DELAY = Duration.ofSeconds(5);
   private static final Duration MAX_RETRY_DELAY = Duration.ofMinutes(5);
 

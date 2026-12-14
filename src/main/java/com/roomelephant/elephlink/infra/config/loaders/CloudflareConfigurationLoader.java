@@ -16,11 +16,7 @@ public class CloudflareConfigurationLoader extends BaseConfigurationLoader<Cloud
     String key = getRequiredString(ymlConfig, KEY.key());
     String zoneIdentifier = getRequiredString(ymlConfig, ZONE_IDENTIFIER.key());
 
-    return CloudflareConfig.builder()
-        .email(email)
-        .key(key)
-        .zoneIdentifier(zoneIdentifier)
-        .build();
+    return new CloudflareConfig(email, key, zoneIdentifier);
   }
 
   @Override
