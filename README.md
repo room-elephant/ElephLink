@@ -123,24 +123,6 @@ secrets:
     file: ./cloudflare_key.txt
 ```
 
-### Running Java
-
-1. **Download jar**
-
-Download jar from the release notes: https://github.com/Room-Elephant/ElephLink/releases
-
-```bash
-wget https://github.com/Room-Elephant/ElephLink/releases/download/v1.0.1/elephlink-1.0.1.jar
-```
-
-2. **Run the Application**
-
-Requires Java 25 or higher. Set the [environment variables](#configuration), then run:
-
-```bash
-java -jar elephlink-1.0.1.jar
-```
-
 ### Build locally
 
 1. **Build from Source**
