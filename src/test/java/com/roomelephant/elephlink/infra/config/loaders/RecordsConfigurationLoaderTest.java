@@ -102,6 +102,23 @@ class RecordsConfigurationLoaderTest {
     assertTrue(e.getMessage().contains("No configurations found in file"), e.getMessage());
   }
 
+  @Test
+  void withoutPathUsesDefaultFileNextToTheJar() {
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load(null));
+
+    assertTrue(e.getMessage().contains("dns-records.yml' not found."), e.getMessage());
+  }
+
+  @Test
+  void relativePathResolvedNextToTheJar() {
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> new RecordsConfigurationLoader(Map.<String, String>of()::get).load("conf/custom.yml"));
+
+    assertTrue(e.getMessage().contains(Path.of("conf", "custom.yml").toString()), e.getMessage());
+    assertTrue(e.getMessage().contains("not found."), e.getMessage());
+  }
+
   private DnsRecordsConfig load(String content) throws IOException {
     return new RecordsConfigurationLoader(Map.<String, String>of()::get).load(write(content).toString());
   }

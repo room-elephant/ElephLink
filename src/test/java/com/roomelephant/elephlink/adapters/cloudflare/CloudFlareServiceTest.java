@@ -116,9 +116,10 @@ class CloudFlareServiceTest {
     assertTrue(e.getMessage().contains("Could not route (code 7003)"), e.getMessage());
   }
 
-  @Test
-  void refusedWithoutErrorDetails() throws Exception {
-    answer("{\"success\":false,\"errors\":[],\"result\":null}");
+  @ParameterizedTest
+  @ValueSource(strings = {"{\"success\":false,\"errors\":[],\"result\":null}", "{\"success\":false}"})
+  void refusedWithoutErrorDetails(String body) throws Exception {
+    answer(body);
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
         () -> service.getDnsRecord("home.example.com"));
