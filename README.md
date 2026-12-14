@@ -24,7 +24,7 @@ your Internet Service Provider assigns you a dynamic IP address.
 - Supports multiple DNS records across different domains.
 - Periodic IP checking with cron-based scheduling.
 - Pluggable IP detection services using a configurable list of providers.
-- All configuration is external, making it perfect for containerized deployments.
+- All configuration is external, through YAML files or environment variables, making it perfect for containerized deployments.
 
 ## ⚙️ How it Works
 
@@ -69,6 +69,20 @@ services:
       - /path/to/config/dir/cloudflare.yml:/config/cloudflare.yml
       - /path/to/config/dir/ip-services.yml:/config/ip-services.yml
       - /path/to/config/dir/dns-records.yml:/config/dns-records.yml
+```
+
+or, without any configuration files, using [environment variables](#environment-variables):
+
+```bash
+docker run \
+  --name elephlink \
+  --restart unless-stopped \
+  -e ELEPHLINK_CLOUDFLARE_EMAIL=user@example.com \
+  -e ELEPHLINK_CLOUDFLARE_KEY=YOUR_CLOUDFLARE_API_TOKEN \
+  -e ELEPHLINK_CLOUDFLARE_ZONE_ID=YOUR_ZONE_ID \
+  -e ELEPHLINK_DNS_RECORDS=subdomain.yourdomain.com,another.yourdomain.com \
+  -e ELEPHLINK_CRON_EXPRESSION="*/5 * * * *" \
+  roomelephant/elephlink:latest
 ```
 
 2. **Configuration**
@@ -130,6 +144,49 @@ services:
 timeout-in-seconds: 1 # default 1 second
 ```
 
+#### Environment variables
+
+Every setting can also be set with an environment variable. An environment variable takes precedence over the same
+setting in a file, so you can use files, environment variables or a mix of both. When every setting a file would hold is
+set through the environment (or has a default), the file is not needed.
+
+| Environment variable                 | File               | Setting                       |
+|--------------------------------------|--------------------|-------------------------------|
+| `ELEPHLINK_CLOUDFLARE_EMAIL`         | `cloudflare.yml`   | `email`                       |
+| `ELEPHLINK_CLOUDFLARE_KEY`           | `cloudflare.yml`   | `key`                         |
+| `ELEPHLINK_CLOUDFLARE_ZONE_ID`       | `cloudflare.yml`   | `zoneIdentifier`              |
+| `ELEPHLINK_DNS_RECORDS`              | `dns-records.yml`  | `records` (comma-separated)   |
+| `ELEPHLINK_CRON_EXPRESSION`          | `dns-records.yml`  | `cron-expression`             |
+| `ELEPHLINK_DNS_TIMEOUT_SECONDS`      | `dns-records.yml`  | `timeout-in-seconds`          |
+| `ELEPHLINK_REFRESH_INTERVAL_SECONDS` | `dns-records.yml`  | `refresh-interval-in-seconds` |
+| `ELEPHLINK_IP_SERVICES`              | `ip-services.yml`  | `services` (comma-separated)  |
+| `ELEPHLINK_IP_TIMEOUT_SECONDS`       | `ip-services.yml`  | `timeout-in-seconds`          |
+
+The Docker image already contains a default `ip-services.yml`, so you only need `ELEPHLINK_IP_SERVICES` to change the
+list of services.
+
+Values set in environment variables are visible to anyone who can inspect the container. To keep a value such as the
+API key out of them, add `_FILE` to the variable's name and give the path of a file that holds the value, such as a
+[Docker secret](https://docs.docker.com/compose/how-tos/use-secrets/):
+
+```yml
+services:
+  elephlink:
+    image: roomelephant/elephlink:latest
+    environment:
+      ELEPHLINK_CLOUDFLARE_EMAIL: user@example.com
+      ELEPHLINK_CLOUDFLARE_KEY_FILE: /run/secrets/cloudflare_key
+      ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
+      ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com
+      ELEPHLINK_CRON_EXPRESSION: "*/5 * * * *"
+    secrets:
+      - cloudflare_key
+
+secrets:
+  cloudflare_key:
+    file: ./cloudflare_key.txt
+```
+
 ### Running Java
 
 1. **Download jar**
@@ -151,7 +208,8 @@ java -jar elephlink-1.0.1.jar \
    --ip-service-file=path/to/ip-services.yaml
 ```
 
-If your configuration files are in the same directory as the JAR, you can omit the arguments:
+If your configuration files are in the same directory as the JAR, or you configure everything with
+[environment variables](#environment-variables), you can omit the arguments:
 
 ```bash
 java -jar elephlink-1.0.1.jar
