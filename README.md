@@ -133,12 +133,7 @@ cd ElephLink
 mvn clean install
 ```
 
-2. **Run java application**
-
-Use IntelliJ configuration [.run/Main.run.xml](.run/Main.run.xml) to run locally, adding the
-[environment variables](#configuration) to it. Or use the commands provided above.
-
-3. **Build the Docker image**
+2. **Build the Docker image**
 
 The image builds the application itself, so it does not need step 1.
 
@@ -146,7 +141,7 @@ The image builds the application itself, so it does not need step 1.
 docker build -t elephlink .
 ```
 
-4. **Run the container** with the [environment variables](#configuration), as in [Running on Docker](#running-on-docker).
+3. **Run the container** with the [environment variables](#configuration), as in [Running on Docker](#running-on-docker).
 
 ### Scope
 
