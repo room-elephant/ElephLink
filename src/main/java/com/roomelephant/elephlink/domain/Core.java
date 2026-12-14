@@ -23,12 +23,7 @@ public class Core {
   private Instant lastSyncedAt;
 
   public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
-              TaskManager taskManager) {
-    this(dnsRecordsConfig, dnsService, ipService, taskManager, Clock.systemUTC());
-  }
-
-  Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
-       TaskManager taskManager, Clock clock) {
+              TaskManager taskManager, Clock clock) {
     this.dnsRecordsConfig = dnsRecordsConfig;
     this.dnsService = dnsService;
     this.ipService = ipService;

@@ -21,6 +21,7 @@ import com.roomelephant.elephlink.infra.config.loaders.CloudflareConfigurationLo
 import com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigurationLoader;
 import com.roomelephant.elephlink.infra.config.loaders.RecordsConfigurationLoader;
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
@@ -44,6 +45,7 @@ public class Main {
     Core core;
     try {
       HttpClient httpClient = HttpClient.newHttpClient();
+      Clock clock = Clock.systemDefaultZone();
 
       ConfigLoader<DnsRecordsConfig> dnsRecordsLoader = new RecordsConfigurationLoader();
       DnsRecordsConfig dnsRecordsConfig = dnsRecordsLoader.load(parameters.get(RECORDS_CONFIGURATION_FILE.key()));
@@ -58,7 +60,7 @@ public class Main {
       IpServiceConfig ipConfig = ipServicesLoader.load(parameters.get(IP_LIST_CONFIGURATION_FILE.key()));
       IpService ipServiceImpl = new IpServiceImpl(ipConfig, httpClient);
 
-      core = new Core(dnsRecordsConfig, dnsService, ipServiceImpl, taskManager);
+      core = new Core(dnsRecordsConfig, dnsService, ipServiceImpl, taskManager, clock);
     } catch (Exception e) {
       log.error("Invalid configuration: {}", ErrorMessages.describe(e));
       log.debug("Failed to load the configuration.", e);
