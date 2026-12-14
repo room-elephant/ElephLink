@@ -53,7 +53,7 @@ docker run -d \
   roomelephant/elephlink:latest
 ```
 
-or with Docker Compose:
+or with Docker Compose, keeping the token in a secret:
 
 ```yml
 services:
@@ -61,9 +61,15 @@ services:
     image: roomelephant/elephlink:latest
     restart: unless-stopped
     environment:
-      ELEPHLINK_CLOUDFLARE_KEY: YOUR_CLOUDFLARE_API_TOKEN
+      ELEPHLINK_CLOUDFLARE_KEY_FILE: /run/secrets/cloudflare_key
       ELEPHLINK_CLOUDFLARE_ZONE_ID: YOUR_ZONE_ID
       ELEPHLINK_DNS_RECORDS: subdomain.yourdomain.com,another.yourdomain.com
+    secrets:
+      - cloudflare_key
+
+secrets:
+  cloudflare_key:
+    file: ./cloudflare_key.txt
 ```
 
 ElephLink checks your configuration and records, updates them right away, then keeps running on the schedule. When it
