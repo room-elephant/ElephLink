@@ -61,9 +61,9 @@ class CfRequest {
     try {
       response = SharedHttpClient.getClient().send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
-      log.debug("Request to '{}' took more than {} milliseconds.", url, timeout.toMillis(), e);
-      throw new RequestFailedException("Cloudflare did not answer '" + url + "' within " + timeout.toMillis()
-          + " milliseconds.");
+      log.debug("Request to '{}' took more than {} seconds.", url, timeout.toSeconds(), e);
+      throw new RequestFailedException("Cloudflare did not answer '" + url + "' within " + timeout.toSeconds()
+          + " seconds.");
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       log.debug("Interrupted while calling '{}'.", url, e);

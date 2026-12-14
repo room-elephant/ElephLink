@@ -9,35 +9,19 @@ import static com.roomelephant.elephlink.infra.config.loaders.RecordsConfigurati
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import java.time.Duration;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class RecordsConfigurationLoader extends BaseConfigurationLoader<DnsRecordsConfig> {
-  private static final Logger log = LoggerFactory.getLogger(RecordsConfigurationLoader.class);
-
-  private static final long DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
+  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
+  private static final Duration DEFAULT_REFRESH_INTERVAL = Duration.ofHours(1);
 
   @Override
   protected DnsRecordsConfig convert(Map<String, Object> ymlConfig) {
     return new DnsRecordsConfig(
         getRequiredStringList(ymlConfig, RECORDS.key()),
         getRequiredString(ymlConfig, CRON.key()),
-        getDuration(ymlConfig, TIMEOUT.key()),
-        getRefreshInterval(ymlConfig));
+        getDuration(ymlConfig, TIMEOUT.key(), DEFAULT_TIMEOUT),
+        getDuration(ymlConfig, REFRESH_INTERVAL.key(), DEFAULT_REFRESH_INTERVAL));
 
-  }
-
-  private Duration getRefreshInterval(Map<String, Object> ymlConfig) {
-    Object raw = ymlConfig.get(REFRESH_INTERVAL.key());
-    if (raw == null) {
-      log.info("{} not set. Using default of {} minutes.", REFRESH_INTERVAL.key(), DEFAULT_REFRESH_INTERVAL_MINUTES);
-      return Duration.ofMinutes(DEFAULT_REFRESH_INTERVAL_MINUTES);
-    }
-    if (!(raw instanceof Number minutes) || minutes.longValue() <= 0) {
-      throw new IllegalArgumentException(
-          "'" + REFRESH_INTERVAL.key() + "' must be a positive number of minutes, got: " + raw);
-    }
-    return Duration.ofMinutes(minutes.longValue());
   }
 
   @Override
@@ -48,8 +32,8 @@ public class RecordsConfigurationLoader extends BaseConfigurationLoader<DnsRecor
   public enum RecordProperties {
     RECORDS("records"),
     CRON("cron-expression"),
-    TIMEOUT("timeout-in-milliseconds"),
-    REFRESH_INTERVAL("refresh-interval-in-minutes");
+    TIMEOUT("timeout-in-seconds"),
+    REFRESH_INTERVAL("refresh-interval-in-seconds");
 
     private final String key;
 

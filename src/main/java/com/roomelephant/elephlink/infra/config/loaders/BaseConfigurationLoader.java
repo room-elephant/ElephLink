@@ -14,8 +14,6 @@ import org.slf4j.LoggerFactory;
 abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
   private static final Logger log = LoggerFactory.getLogger(BaseConfigurationLoader.class);
 
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofMillis(1000);
-
   private final YmlParser ymlLoader;
 
   protected BaseConfigurationLoader() {
@@ -95,16 +93,16 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
     return text;
   }
 
-  protected static Duration getDuration(Map<String, Object> ymlConfig, String key) {
+  protected static Duration getDuration(Map<String, Object> ymlConfig, String key, Duration defaultValue) {
     Object raw = ymlConfig.get(key);
     if (raw == null) {
-      log.info("'{}' not set, using default of {} ms.", key, DEFAULT_TIMEOUT.toMillis());
-      return DEFAULT_TIMEOUT;
+      log.info("'{}' not set, using default of {} seconds.", key, defaultValue.toSeconds());
+      return defaultValue;
     }
     if (!(raw instanceof Integer || raw instanceof Long) || ((Number) raw).longValue() <= 0) {
       throw new IllegalArgumentException(
-          "'" + key + "' must be a positive whole number of milliseconds, got: " + raw);
+          "'" + key + "' must be a positive whole number of seconds, got: " + raw);
     }
-    return Duration.ofMillis(((Number) raw).longValue());
+    return Duration.ofSeconds(((Number) raw).longValue());
   }
 }
