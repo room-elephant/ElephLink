@@ -7,6 +7,7 @@ import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.DnsService;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -28,9 +29,10 @@ public class CloudFlareService implements DnsService {
   private final CloudflareConfig cloudflareConfig;
   private final CfRequest client;
 
-  public CloudFlareService(CloudflareConfig cloudflareConfig, Duration timeout) {
+  public CloudFlareService(CloudflareConfig cloudflareConfig, Duration timeout, HttpClient httpClient,
+                           String baseUrl) {
     this.cloudflareConfig = cloudflareConfig;
-    this.client = new CfRequest(timeout);
+    this.client = new CfRequest(httpClient, baseUrl, timeout);
   }
 
   @Override

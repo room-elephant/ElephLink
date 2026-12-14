@@ -1,10 +1,10 @@
 package com.roomelephant.elephlink.adapters.ipservice;
 
-import com.roomelephant.elephlink.adapters.SharedHttpClient;
 import com.roomelephant.elephlink.domain.IpService;
 import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -20,10 +20,12 @@ public class IpServiceImpl implements IpService {
   private static final Pattern ipv4Pattern = Pattern.compile("^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$");
 
   private final IpServiceConfig config;
+  private final HttpClient httpClient;
   private List<HttpRequest> requests;
 
-  public IpServiceImpl(IpServiceConfig config) {
+  public IpServiceImpl(IpServiceConfig config, HttpClient httpClient) {
     this.config = config;
+    this.httpClient = httpClient;
   }
 
   @Override
@@ -60,7 +62,7 @@ public class IpServiceImpl implements IpService {
 
   private HttpResponse<String> request(HttpRequest request) {
     try {
-      return SharedHttpClient.getClient().send(request, HttpResponse.BodyHandlers.ofString());
+      return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
       log.debug("Request to '{}' took more than the defined timeout of '{}' seconds.", request.uri(),
           request.timeout().get().toSeconds(), e);
