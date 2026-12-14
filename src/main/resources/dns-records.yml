@@ -1,5 +1,0 @@
-records:
-  - domain.com
-cron-expression: "0 4 * * *" # UNIX Cron Expression
-timeout-in-seconds: 10
-refresh-interval-in-seconds: 3600
