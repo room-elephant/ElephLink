@@ -20,6 +20,7 @@ import com.roomelephant.elephlink.infra.TaskManagerImpl;
 import com.roomelephant.elephlink.infra.config.loaders.CloudflareConfigurationLoader;
 import com.roomelephant.elephlink.infra.config.loaders.IpServiceConfigurationLoader;
 import com.roomelephant.elephlink.infra.config.loaders.RecordsConfigurationLoader;
+import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
@@ -31,6 +32,8 @@ import org.slf4j.LoggerFactory;
 public class Main {
   private static final Logger log = LoggerFactory.getLogger(Main.class);
 
+  private static final String CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
+
   private static final Duration INITIAL_RETRY_DELAY = Duration.ofSeconds(5);
   private static final Duration MAX_RETRY_DELAY = Duration.ofMinutes(5);
 
@@ -40,13 +43,16 @@ public class Main {
 
     Core core;
     try {
+      HttpClient httpClient = HttpClient.newHttpClient();
+
       ConfigLoader<DnsRecordsConfig> dnsRecordsLoader = new RecordsConfigurationLoader();
       DnsRecordsConfig dnsRecordsConfig = dnsRecordsLoader.load(parameters.get(RECORDS_CONFIGURATION_FILE.key()));
       TaskManager taskManager = new TaskManagerImpl(dnsRecordsConfig);
 
       ConfigLoader<CloudflareConfig> cloudflareLoader = new CloudflareConfigurationLoader();
       CloudflareConfig cloudflareConfig = cloudflareLoader.load(parameters.get(CLOUDFLARE_CONFIGURATION_FILE.key()));
-      DnsService dnsService = new CloudFlareService(cloudflareConfig, dnsRecordsConfig.timeout());
+      DnsService dnsService = new CloudFlareService(cloudflareConfig, dnsRecordsConfig.timeout(), httpClient,
+          CLOUDFLARE_API_URL);
 
       ConfigLoader<IpServiceConfig> ipServicesLoader = new IpServiceConfigurationLoader();
       IpServiceConfig ipConfig = ipServicesLoader.load(parameters.get(IP_LIST_CONFIGURATION_FILE.key()));
