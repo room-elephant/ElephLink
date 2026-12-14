@@ -1,13 +1,12 @@
 package com.roomelephant.elephlink.adapters.cloudflare;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * Fields shared by every Cloudflare API response.
  */
-interface CfResponse {
+public interface CfResponse {
   boolean success();
 
   List<CfError> errors();
@@ -25,7 +24,6 @@ interface CfResponse {
         .collect(Collectors.joining("; "));
   }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record CfError(int code, String message) {
+  public record CfError(int code, String message) {
   }
 }

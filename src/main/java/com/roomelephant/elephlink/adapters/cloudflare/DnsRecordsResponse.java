@@ -1,17 +1,16 @@
 package com.roomelephant.elephlink.adapters.cloudflare;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.avaje.jsonb.Json;
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-record DnsRecordsResponse(
+@Json
+public record DnsRecordsResponse(
     boolean success,
     List<CfError> errors,
     List<RecordResponse> result
 ) implements CfResponse {
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record RecordResponse(
+  public record RecordResponse(
       String id,
       String name,
       String content

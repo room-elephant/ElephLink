@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import java.net.URI;
@@ -123,8 +122,7 @@ class CloudFlareServiceTest {
     assertEquals("PATCH", request.method());
     assertEquals(URI.create("https://cf.test/v4/zones/zone-1/dns_records/rec-1"), request.uri());
     assertEquals(List.of("Bearer secret-key"), request.headers().allValues("Authorization"));
-    ObjectMapper json = new ObjectMapper();
-    assertEquals(json.readTree("{\"content\":\"2.2.2.2\"}"), json.readTree(bodyOf(request)));
+    assertEquals("{\"content\":\"2.2.2.2\"}", bodyOf(request));
   }
 
   @Test
