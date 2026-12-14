@@ -35,9 +35,10 @@ class YmlParser {
       throw new IllegalArgumentException("File '" + fileName + "' is not valid YAML: " + ErrorMessages.describe(e), e);
     }
 
-    if (loaded == null || loaded instanceof Map) {
-      return (Map<String, Object>) loaded;
-    }
-    throw new IllegalArgumentException("File '" + fileName + "' must contain 'key: value' settings.");
+    return switch (loaded) {
+      case null -> null;
+      case Map<?, ?> settings -> (Map<String, Object>) settings;
+      default -> throw new IllegalArgumentException("File '" + fileName + "' must contain 'key: value' settings.");
+    };
   }
 }
