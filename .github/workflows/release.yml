@@ -7,6 +7,7 @@ on:
 
 env:
   IMAGE: roomelephant/elephlink
+  GHCR_IMAGE: ghcr.io/room-elephant/elephlink
 
 jobs:
   checks:
@@ -84,6 +85,7 @@ jobs:
     needs: [push-image]
     permissions:
       contents: write
+      packages: write
     steps:
       - name: Calculate version
         id: version
@@ -105,18 +107,26 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Create multi-arch manifest
         env:
           VERSION: ${{ steps.version.outputs.clean_version }}
         run: |
-          tags=(-t "$IMAGE:$VERSION")
+          tags=(-t "$IMAGE:$VERSION" -t "$GHCR_IMAGE:$VERSION")
           if [[ "$VERSION" != *-* ]]; then
-            tags+=(-t "$IMAGE:latest")
+            tags+=(-t "$IMAGE:latest" -t "$GHCR_IMAGE:latest")
           fi
           docker buildx imagetools create "${tags[@]}" \
             "$IMAGE@$(cat digests/amd64)" \
             "$IMAGE@$(cat digests/arm64)"
           docker buildx imagetools inspect "$IMAGE:$VERSION"
+          docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -127,4 +137,5 @@ jobs:
           body: |
             ```
             docker pull ${{ env.IMAGE }}:${{ steps.version.outputs.clean_version }}
+            docker pull ${{ env.GHCR_IMAGE }}:${{ steps.version.outputs.clean_version }}
             ```

@@ -48,6 +48,8 @@ your Internet Service Provider assigns you a dynamic IP address.
 
 ### Running on Docker
 
+The image is published to Docker Hub as `roomelephant/elephlink` and to the GitHub Container Registry as `ghcr.io/room-elephant/elephlink`.
+
 ```bash
 docker run \
   --name elephlink \
