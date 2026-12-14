@@ -2,3 +2,4 @@ records:
   - domain.com
 cron-expression: "0 4 * * *" # UNIX Cron Expression
 timeout-in-milliseconds: 10000
+refresh-interval-in-minutes: 60

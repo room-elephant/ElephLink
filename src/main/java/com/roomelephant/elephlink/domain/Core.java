@@ -2,6 +2,8 @@ package com.roomelephant.elephlink.domain;
 
 import com.roomelephant.elephlink.domain.model.DnsRecord;
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -11,15 +13,24 @@ public class Core {
   private final DnsService dnsService;
   private final IpService ipService;
   private final TaskManager taskManager;
-  private final LocalCache cache = LocalCache.getInstance();
+  private final Clock clock;
 
+  // State of the last run in which every record was confirmed to match the external IP.
+  private String lastSyncedIp;
+  private Instant lastSyncedAt;
 
   public Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
               TaskManager taskManager) {
+    this(dnsRecordsConfig, dnsService, ipService, taskManager, Clock.systemUTC());
+  }
+
+  Core(DnsRecordsConfig dnsRecordsConfig, DnsService dnsService, IpService ipService,
+       TaskManager taskManager, Clock clock) {
     this.dnsRecordsConfig = dnsRecordsConfig;
     this.dnsService = dnsService;
     this.ipService = ipService;
     this.taskManager = taskManager;
+    this.clock = clock;
   }
 
   public void validateConfigurations() {
@@ -45,7 +56,6 @@ public class Core {
       if (cfDnsRecord.isEmpty()) {
         throw new IllegalArgumentException("Record '" + dnsRecord + "' does not exist. Please create one first.");
       }
-      cache.getDnsRecords().add(cfDnsRecord.get());
     }
   }
 
@@ -76,39 +86,68 @@ public class Core {
       log.warn("Unable to fetch external IP.");
       return;
     }
-    log.info("Current external IP address is {}.", curr.get());
-
     String currentIp = curr.get();
-    if (currentIp.equals(cache.getCurrentIp())) {
-      log.debug("No IP change detected.");
+    log.info("Current external IP address is {}.", currentIp);
+
+    Instant now = clock.instant();
+    if (!isSyncNeeded(currentIp, now)) {
+      log.debug("No IP change detected and refresh not due. Skipping cloudflare check.");
       return;
     }
-    cache.setCurrentIp(currentIp);
 
-    for (DnsRecord dnsRecord : cache.getDnsRecords()) {
-      String previousIp = dnsRecord.getContent();
-      if (previousIp.equals(currentIp)) {
-        log.warn("Cloudflare record '{}' already configured with new IP {}.", dnsRecord.getName(), currentIp);
-        continue;
-      }
-
-      dnsRecord.setContent(currentIp);
+    boolean allSynced = true;
+    for (String recordName : dnsRecordsConfig.records()) {
       try {
-        boolean result = dnsService.updateRecord(dnsRecord);
-        if (result) {
-          log.info("Successfully updated cloudflare record '{}' to use ip {} instead of {}.", dnsRecord.getName(),
-              currentIp, previousIp);
-        } else {
-          dnsRecord.setContent(previousIp);
-          log.warn("Failed to update cloudflare record '{}' to use ip {}. Using {} instead.", dnsRecord.getName(),
-              currentIp, previousIp);
-        }
+        allSynced &= syncRecord(recordName, currentIp);
       } catch (Exception e) {
-        dnsRecord.setContent(previousIp);
-        log.warn("Something went wrong updating cloudflare record '{}' to use ip {}. Using {} instead.",
-            dnsRecord.getName(),
-            currentIp, previousIp);
+        allSynced = false;
+        log.warn("Something went wrong updating cloudflare record '{}' to use ip {}.", recordName, currentIp, e);
       }
     }
+
+    if (allSynced) {
+      lastSyncedIp = currentIp;
+      lastSyncedAt = now;
+    } else {
+      lastSyncedIp = null;
+      lastSyncedAt = null;
+      log.warn("Not all records are using ip {}. Retrying on next execution.", currentIp);
+    }
+  }
+
+  private boolean isSyncNeeded(String currentIp, Instant now) {
+    if (lastSyncedIp == null || !lastSyncedIp.equals(currentIp)) {
+      return true;
+    }
+    return !now.isBefore(lastSyncedAt.plus(dnsRecordsConfig.refreshInterval()));
+  }
+
+  /**
+   * Makes the record point to the given IP.
+   *
+   * @return {@code true} if the record uses the IP afterwards.
+   */
+  private boolean syncRecord(String recordName, String currentIp) {
+    Optional<DnsRecord> cfDnsRecord = dnsService.getDnsRecord(recordName);
+    if (cfDnsRecord.isEmpty()) {
+      log.error("Cloudflare record '{}' no longer exists. Please create it again.", recordName);
+      return false;
+    }
+
+    DnsRecord dnsRecord = cfDnsRecord.get();
+    String previousIp = dnsRecord.getContent();
+    if (currentIp.equals(previousIp)) {
+      log.debug("Cloudflare record '{}' already uses ip {}.", recordName, currentIp);
+      return true;
+    }
+
+    dnsRecord.setContent(currentIp);
+    if (dnsService.updateRecord(dnsRecord)) {
+      log.info("Successfully updated cloudflare record '{}' to use ip {} instead of {}.", recordName, currentIp,
+          previousIp);
+      return true;
+    }
+    log.warn("Failed to update cloudflare record '{}' to use ip {}.", recordName, currentIp);
+    return false;
   }
 }

@@ -8,6 +8,7 @@ import lombok.Builder;
 public record DnsRecordsConfig(
     List<String> records,
     String cronExpression,
-    Duration timeout
+    Duration timeout,
+    Duration refreshInterval
 ) {
 }
