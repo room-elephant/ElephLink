@@ -42,7 +42,7 @@ class YmlParserTest {
         () -> parser.parse(write("a: b\nc: [\n")));
 
     assertTrue(e.getMessage().contains("is not valid YAML"), e.getMessage());
-    assertTrue(e.getMessage().contains("(line "), e.getMessage());
+    assertTrue(e.getMessage().contains("(line 3, column 1)"), e.getMessage());
   }
 
   @Test

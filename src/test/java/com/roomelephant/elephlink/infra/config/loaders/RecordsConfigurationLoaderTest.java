@@ -119,6 +119,40 @@ class RecordsConfigurationLoaderTest {
     assertTrue(e.getMessage().contains("not found."), e.getMessage());
   }
 
+  @Test
+  void zeroSecondsFromEnvIsRejectedNamingBothSources() throws IOException {
+    Path file = write("records: [a.example.com]\n" + CRON);
+    Map<String, String> env = Map.of("ELEPHLINK_DNS_TIMEOUT_SECONDS", "0");
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> new RecordsConfigurationLoader(env::get).load(file.toString()));
+
+    assertTrue(e.getMessage().startsWith("In '" + file + "' and environment variables: "), e.getMessage());
+    assertTrue(e.getMessage().contains("'timeout-in-seconds' must be a positive whole number of seconds, got: 0"),
+        e.getMessage());
+  }
+
+  @Test
+  void errorFromEnvAloneNamesEnvironmentVariables() {
+    Map<String, String> env = Map.of("ELEPHLINK_DNS_RECORDS", "a.example.com");
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> new RecordsConfigurationLoader(env::get).load(dir.resolve("absent.yml").toString()));
+
+    assertTrue(e.getMessage().startsWith("In environment variables: 'cron-expression' is required."),
+        e.getMessage());
+  }
+
+  @Test
+  void envListSkipsEmptyEntries() {
+    Map<String, String> env = Map.of("ELEPHLINK_DNS_RECORDS", "a.example.com,, b.example.com",
+        "ELEPHLINK_CRON_EXPRESSION", "*/5 * * * *");
+
+    DnsRecordsConfig config = new RecordsConfigurationLoader(env::get).load(dir.resolve("absent.yml").toString());
+
+    assertEquals(List.of("a.example.com", "b.example.com"), config.records());
+  }
+
   private DnsRecordsConfig load(String content) throws IOException {
     return new RecordsConfigurationLoader(Map.<String, String>of()::get).load(write(content).toString());
   }

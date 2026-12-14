@@ -59,6 +59,14 @@ class IpServiceConfigurationLoaderTest {
         config);
   }
 
+  @Test
+  void withoutPathUsesDefaultFileName() {
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> new IpServiceConfigurationLoader(Map.<String, String>of()::get).load(null));
+
+    assertTrue(e.getMessage().contains("ip-services.yml' not found."), e.getMessage());
+  }
+
   private Path write(String content) throws IOException {
     return Files.writeString(dir.resolve("ip-services.yml"), content);
   }

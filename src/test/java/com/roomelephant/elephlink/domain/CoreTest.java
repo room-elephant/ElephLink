@@ -187,6 +187,19 @@ class CoreTest {
   }
 
   @Test
+  void successfulUpdateSkipsNextRun() {
+    Runnable task = start();
+    givenIp("2.2.2.2");
+    givenRecords();
+    when(dnsService.updateRecord(any())).thenReturn(true);
+
+    task.run();
+    task.run();
+
+    verify(dnsService, times(2)).getDnsRecord(anyString());
+  }
+
+  @Test
   void failedUpdateRetriesNextRun() {
     Runnable task = start();
     givenIp("2.2.2.2");
