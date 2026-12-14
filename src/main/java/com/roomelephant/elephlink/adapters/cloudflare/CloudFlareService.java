@@ -6,7 +6,10 @@ import static com.roomelephant.elephlink.adapters.cloudflare.TokenVerifyResponse
 import com.roomelephant.elephlink.adapters.cloudflare.config.CloudflareConfig;
 import com.roomelephant.elephlink.domain.DnsService;
 import com.roomelephant.elephlink.domain.model.DnsRecord;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -39,25 +42,31 @@ public class CloudFlareService implements DnsService {
   @Override
   public Optional<DnsRecord> getDnsRecord(String recordName) {
     Map<String, String> headers = getAuthHeaders();
-    String requestUrl = String.format(LIST_RECORDS, cloudflareConfig.zoneIdentifier(), A, recordName);
+    String requestUrl = String.format(LIST_RECORDS, cloudflareConfig.zoneIdentifier(), A,
+        URLEncoder.encode(recordName, StandardCharsets.UTF_8));
     DnsRecordsResponse response = client.get(requestUrl, headers, DnsRecordsResponse.class);
 
     if (!response.isSuccess()) {
       throw new IllegalArgumentException(
           "Cloudflare refused to list record '" + recordName + "': " + response.describeErrors() + ".");
     }
-    if (response.getResult() == null || response.getResult().isEmpty()) {
+    List<DnsRecordsResponse.RecordResponse> records = response.getResult();
+    if (records == null || records.isEmpty()) {
       return Optional.empty();
     }
+    if (records.size() > 1) {
+      throw new IllegalArgumentException("'" + recordName + "' has " + records.size()
+          + " A records; ElephLink can only manage a name with exactly one.");
+    }
 
-    return response.getResult().stream().findFirst()
-        .map(rawDnsRecord -> new DnsRecord(
-            rawDnsRecord.getId(),
-            DnsRecord.Type.valueOf(rawDnsRecord.getType().name()),
-            rawDnsRecord.getName(),
-            rawDnsRecord.getContent(),
-            rawDnsRecord.getTtl()
-        ));
+    DnsRecordsResponse.RecordResponse rawDnsRecord = records.getFirst();
+    return Optional.of(new DnsRecord(
+        rawDnsRecord.getId(),
+        DnsRecord.Type.valueOf(rawDnsRecord.getType().name()),
+        rawDnsRecord.getName(),
+        rawDnsRecord.getContent(),
+        rawDnsRecord.getTtl()
+    ));
   }
 
   @Override
