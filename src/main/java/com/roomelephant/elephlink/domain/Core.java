@@ -6,10 +6,12 @@ import com.roomelephant.elephlink.domain.model.ErrorMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class Core {
+  private static final Logger log = LoggerFactory.getLogger(Core.class);
+
   private final DnsRecordsConfig dnsRecordsConfig;
   private final DnsService dnsService;
   private final IpService ipService;
@@ -136,14 +138,13 @@ public class Core {
     }
 
     DnsRecord dnsRecord = cfDnsRecord.get();
-    String previousIp = dnsRecord.getContent();
+    String previousIp = dnsRecord.content();
     if (currentIp.equals(previousIp)) {
       log.debug("Cloudflare record '{}' already uses ip {}.", recordName, currentIp);
       return true;
     }
 
-    dnsRecord.setContent(currentIp);
-    if (dnsService.updateRecord(dnsRecord)) {
+    if (dnsService.updateRecord(dnsRecord.withContent(currentIp))) {
       log.info("Successfully updated cloudflare record '{}' to use ip {} instead of {}.", recordName, currentIp,
           previousIp);
       return true;

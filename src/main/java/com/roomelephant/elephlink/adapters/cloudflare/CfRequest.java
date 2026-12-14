@@ -10,10 +10,12 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 class CfRequest {
+  private static final Logger log = LoggerFactory.getLogger(CfRequest.class);
+
   private static final String BASE_URL = "https://api.cloudflare.com/client/v4";
   private static final ObjectMapper objectMapper = new ObjectMapper();
   private static final int UNAUTHORIZED = 401;
@@ -89,7 +91,7 @@ class CfRequest {
 
   private String describeErrors(String body) {
     try {
-      return objectMapper.readValue(body, CfResponse.class).describeErrors();
+      return objectMapper.readValue(body, UpdateRecordResponse.class).describeErrors();
     } catch (JsonProcessingException e) {
       return "response was not JSON";
     }

@@ -11,10 +11,9 @@ public class IpServiceConfigurationLoader extends BaseConfigurationLoader<IpServ
 
   @Override
   protected IpServiceConfig convert(Map<String, Object> ymlConfig) {
-    return IpServiceConfig.builder()
-        .services(getRequiredStringList(ymlConfig, IP_SERVICES.key()))
-        .timeout(getDuration(ymlConfig, TIMEOUT.key()))
-        .build();
+    return new IpServiceConfig(
+        getRequiredStringList(ymlConfig, IP_SERVICES.key()),
+        getDuration(ymlConfig, TIMEOUT.key()));
 
   }
 

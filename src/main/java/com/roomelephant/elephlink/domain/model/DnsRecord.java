@@ -1,18 +1,19 @@
 package com.roomelephant.elephlink.domain.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+public record DnsRecord(
+    String id,
+    Type type,
+    String name,
+    String content,
+    int ttl
+) {
 
-@Getter
-@Setter
-@AllArgsConstructor
-public class DnsRecord {
-  private String id;
-  private Type type;
-  private String name;
-  private String content;
-  private int ttl;
+  /**
+   * Returns a copy of this record pointing at another content (IP address).
+   */
+  public DnsRecord withContent(String newContent) {
+    return new DnsRecord(id, type, name, newContent, ttl);
+  }
 
   public enum Type { A }
 }

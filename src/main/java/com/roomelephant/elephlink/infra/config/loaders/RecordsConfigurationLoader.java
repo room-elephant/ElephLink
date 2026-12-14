@@ -9,20 +9,21 @@ import static com.roomelephant.elephlink.infra.config.loaders.RecordsConfigurati
 import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import java.time.Duration;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class RecordsConfigurationLoader extends BaseConfigurationLoader<DnsRecordsConfig> {
+  private static final Logger log = LoggerFactory.getLogger(RecordsConfigurationLoader.class);
+
   private static final long DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 
   @Override
   protected DnsRecordsConfig convert(Map<String, Object> ymlConfig) {
-    return DnsRecordsConfig.builder()
-        .records(getRequiredStringList(ymlConfig, RECORDS.key()))
-        .cronExpression(getRequiredString(ymlConfig, CRON.key()))
-        .timeout(getDuration(ymlConfig, TIMEOUT.key()))
-        .refreshInterval(getRefreshInterval(ymlConfig))
-        .build();
+    return new DnsRecordsConfig(
+        getRequiredStringList(ymlConfig, RECORDS.key()),
+        getRequiredString(ymlConfig, CRON.key()),
+        getDuration(ymlConfig, TIMEOUT.key()),
+        getRefreshInterval(ymlConfig));
 
   }
 

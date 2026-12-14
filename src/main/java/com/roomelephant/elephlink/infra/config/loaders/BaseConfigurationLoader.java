@@ -8,10 +8,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
+  private static final Logger log = LoggerFactory.getLogger(BaseConfigurationLoader.class);
+
   private static final Duration DEFAULT_TIMEOUT = Duration.ofMillis(1000);
 
   private final YmlParser ymlLoader;

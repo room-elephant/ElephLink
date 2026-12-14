@@ -14,11 +14,12 @@ import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-
-@Slf4j
 public class TaskManagerImpl implements TaskManager {
+  private static final Logger log = LoggerFactory.getLogger(TaskManagerImpl.class);
+
   private final DnsRecordsConfig dnsRecordsConfig;
   private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
   private final CronParser parser = new CronParser(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX));
