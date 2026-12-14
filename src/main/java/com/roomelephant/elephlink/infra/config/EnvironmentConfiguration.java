@@ -11,6 +11,7 @@ import com.roomelephant.elephlink.domain.model.DnsRecordsConfig;
 import com.roomelephant.elephlink.domain.model.IpServiceConfig;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -65,9 +66,10 @@ public class EnvironmentConfiguration {
   }
 
   /**
-   * Reads the update schedule, which must be a UNIX cron expression that matches at least one future date.
+   * Reads the update schedule, which must be a UNIX cron expression that matches at least one date after the
+   * clock's current time.
    */
-  public Cron schedule() {
+  public Cron schedule(Clock clock) {
     String expression = env.text(CRON_EXPRESSION, DEFAULT_CRON_EXPRESSION);
     Cron cron;
     try {
@@ -76,7 +78,7 @@ public class EnvironmentConfiguration {
       throw new IllegalArgumentException("'" + CRON_EXPRESSION + "' is not a valid UNIX cron expression, got '"
           + expression + "': " + ErrorMessages.describe(e), e);
     }
-    if (ExecutionTime.forCron(cron).nextExecution(ZonedDateTime.now()).isEmpty()) {
+    if (ExecutionTime.forCron(cron).nextExecution(ZonedDateTime.now(clock)).isEmpty()) {
       throw new IllegalArgumentException("'" + CRON_EXPRESSION + "' never matches a date, so the records would "
           + "never be updated, got '" + expression + "'.");
     }
