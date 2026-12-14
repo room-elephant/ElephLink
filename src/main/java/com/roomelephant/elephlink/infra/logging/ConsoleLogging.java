@@ -20,6 +20,7 @@ public final class ConsoleLogging {
    *
    * @param levelName TRACE, DEBUG, INFO, WARN, ERROR, ALL or OFF, in any case; INFO when null or unknown
    */
+  @SuppressWarnings("java:S106")
   public static void configure(String levelName) {
     LogManager.getLogManager().reset();
     Level level = level(levelName);

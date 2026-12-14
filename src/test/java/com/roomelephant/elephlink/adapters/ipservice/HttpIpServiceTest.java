@@ -3,6 +3,7 @@ package com.roomelephant.elephlink.adapters.ipservice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -40,29 +41,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class HttpIpServiceTest {
   @Mock
   private HttpClient httpClient;
+  @Mock
+  private Handler capture;
 
   private HttpIpService ipService;
   private final Logger logger = Logger.getLogger(HttpIpService.class.getName());
   private final List<LogRecord> logs = new CopyOnWriteArrayList<>();
-  private final Handler capture = new Handler() {
-    @Override
-    public void publish(LogRecord logRecord) {
-      logs.add(logRecord);
-    }
-
-    @Override
-    public void flush() {
-    }
-
-    @Override
-    public void close() {
-    }
-  };
 
   @BeforeEach
   void setUp() {
     ipService = new HttpIpService(new IpServiceConfig(
         List.of(URI.create("https://ip1.test"), URI.create("https://ip2.test")), Duration.ofSeconds(2)), httpClient);
+    lenient().doAnswer(invocation -> logs.add(invocation.getArgument(0))).when(capture).publish(ArgumentMatchers.any());
     logger.addHandler(capture);
   }
 
