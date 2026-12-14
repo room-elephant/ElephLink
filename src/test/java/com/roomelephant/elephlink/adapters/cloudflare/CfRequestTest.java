@@ -51,7 +51,7 @@ class CfRequestTest {
   void getSendsHeadersToBaseUrl() throws Exception {
     answer(200, "{\"success\":true}");
 
-    cfRequest.get("/path", Map.of("Authorization", "Bearer k"), Body.class);
+    cfRequest.get("/path", Map.of("Authorization", "Bearer k"), UpdateRecordResponse.class);
 
     HttpRequest request = sentRequest();
     assertEquals(URI.create("https://cf.test/v4/path"), request.uri());
@@ -65,7 +65,7 @@ class CfRequestTest {
   void patchSendsJsonBody() throws Exception {
     answer(200, "{\"success\":true}");
 
-    cfRequest.patch("/p", Map.of(), Map.of("content", "1.2.3.4"), Body.class);
+    cfRequest.patch("/p", Map.of(), Map.of("content", "1.2.3.4"), UpdateRecordResponse.class);
 
     HttpRequest request = sentRequest();
     assertEquals("PATCH", request.method());
@@ -76,7 +76,7 @@ class CfRequestTest {
   void parsesSuccessfulResponse() throws Exception {
     answer(200, "{\"success\":true}");
 
-    assertEquals(new Body(true), cfRequest.get("/p", Map.of(), Body.class));
+    assertTrue(cfRequest.get("/p", Map.of(), UpdateRecordResponse.class).success());
   }
 
   @ParameterizedTest
@@ -85,7 +85,7 @@ class CfRequestTest {
     answer(status, "<html>busy</html>");
 
     RequestFailedException e = assertThrows(RequestFailedException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("HTTP status " + status), e.getMessage());
   }
@@ -96,7 +96,7 @@ class CfRequestTest {
     answer(status, AUTH_ERROR);
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("Authentication error (code 10000)"), e.getMessage());
     assertTrue(e.getMessage().contains("Check the API token and the zone identifier"), e.getMessage());
@@ -107,7 +107,7 @@ class CfRequestTest {
     answer(401, "<html>denied</html>");
 
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("response was not JSON"), e.getMessage());
   }
@@ -117,7 +117,7 @@ class CfRequestTest {
     sendThrows(new HttpTimeoutException("timed out"));
 
     RequestFailedException e = assertThrows(RequestFailedException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("within 3 seconds"), e.getMessage());
   }
@@ -127,7 +127,7 @@ class CfRequestTest {
     sendThrows(new IOException("connection reset"));
 
     RequestFailedException e = assertThrows(RequestFailedException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("Could not reach Cloudflare"), e.getMessage());
     assertTrue(e.getMessage().contains("connection reset"), e.getMessage());
@@ -137,7 +137,7 @@ class CfRequestTest {
   void interruptKeepsFlag() throws Exception {
     sendThrows(new InterruptedException());
 
-    assertThrows(RequestFailedException.class, () -> cfRequest.get("/p", Map.of(), Body.class));
+    assertThrows(RequestFailedException.class, () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(Thread.interrupted());
   }
@@ -147,7 +147,7 @@ class CfRequestTest {
     answer(200, "not json");
 
     RequestFailedException e = assertThrows(RequestFailedException.class,
-        () -> cfRequest.get("/p", Map.of(), Body.class));
+        () -> cfRequest.get("/p", Map.of(), UpdateRecordResponse.class));
 
     assertTrue(e.getMessage().contains("Could not read Cloudflare's answer"), e.getMessage());
   }
@@ -168,8 +168,5 @@ class CfRequestTest {
     ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
     verify(httpClient).send(captor.capture(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     return captor.getValue();
-  }
-
-  record Body(boolean success) {
   }
 }

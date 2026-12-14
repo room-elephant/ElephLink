@@ -1,8 +1,8 @@
 package com.roomelephant.elephlink.adapters.cloudflare;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roomelephant.elephlink.domain.model.RequestFailedException;
+import io.avaje.json.JsonException;
+import io.avaje.jsonb.Jsonb;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
 class CfRequest {
   private static final Logger log = LoggerFactory.getLogger(CfRequest.class);
 
-  private static final ObjectMapper objectMapper = new ObjectMapper();
+  private static final Jsonb jsonb = Jsonb.builder().build();
   private static final int UNAUTHORIZED = 401;
   private static final int FORBIDDEN = 403;
   private static final int TOO_MANY_REQUESTS = 429;
@@ -46,14 +46,8 @@ class CfRequest {
   }
 
   <T> T patch(String url, Map<String, String> headers, Object rawBody, Class<T> clazz) {
-    String body;
-    try {
-      body = objectMapper.writeValueAsString(rawBody);
-    } catch (JsonProcessingException e) {
-      throw new RequestFailedException("Could not serialize the request body for Cloudflare", e);
-    }
     HttpRequest.Builder builder = HttpRequest.newBuilder()
-        .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
+        .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonb.toJson(rawBody)));
     return doRequest(url, headers, builder, clazz);
   }
 
@@ -93,16 +87,16 @@ class CfRequest {
     }
 
     try {
-      return objectMapper.readValue(response.body(), clazz);
-    } catch (JsonProcessingException e) {
+      return jsonb.type(clazz).fromJson(response.body());
+    } catch (JsonException e) {
       throw new RequestFailedException("Could not read Cloudflare's answer to '" + url + "'", e);
     }
   }
 
   private String describeErrors(String body) {
     try {
-      return objectMapper.readValue(body, UpdateRecordResponse.class).describeErrors();
-    } catch (JsonProcessingException _) {
+      return jsonb.type(UpdateRecordResponse.class).fromJson(body).describeErrors();
+    } catch (JsonException _) {
       return "response was not JSON";
     }
   }
