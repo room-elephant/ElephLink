@@ -39,7 +39,7 @@ public class CloudflareConfigurationLoader extends BaseConfigurationLoader<Cloud
   }
 
   @Override
-  protected List<EnvVariable> getEnvVariables() {
+  List<EnvVariable> getEnvVariables() {
     return ENV_VARIABLES;
   }
 

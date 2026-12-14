@@ -45,7 +45,7 @@ public final class StartupValidator {
 
       try {
         sleeper.sleep(delay);
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
         log.error("Interrupted while waiting to retry the configuration validation.");
         return false;

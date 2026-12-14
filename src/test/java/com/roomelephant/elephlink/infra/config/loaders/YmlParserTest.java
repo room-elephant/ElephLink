@@ -37,7 +37,7 @@ class YmlParserTest {
   }
 
   @Test
-  void invalidYamlReportsLineAndColumn() throws IOException {
+  void invalidYamlReportsLineAndColumn() {
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
         () -> parser.parse(write("a: b\nc: [\n")));
 
@@ -46,7 +46,7 @@ class YmlParserTest {
   }
 
   @Test
-  void topLevelListRejected() throws IOException {
+  void topLevelListRejected() {
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
         () -> parser.parse(write("- a\n- b\n")));
 

@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -65,7 +66,7 @@ public class IpServiceImpl implements IpService {
       return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     } catch (HttpTimeoutException e) {
       log.debug("Request to '{}' took more than the defined timeout of '{}' seconds.", request.uri(),
-          request.timeout().get().toSeconds(), e);
+          request.timeout().map(Duration::toSeconds).orElse(null), e);
       return null;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();

@@ -90,7 +90,7 @@ abstract class BaseConfigurationLoader<T> implements ConfigLoader<T> {
   /**
    * The environment variables that can set this configuration. They take precedence over the file.
    */
-  protected abstract List<EnvVariable> getEnvVariables();
+  abstract List<EnvVariable> getEnvVariables();
 
   /**
    * Reads a setting that is either one text value or a list of them, and requires at least one entry.

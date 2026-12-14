@@ -175,7 +175,9 @@ class CoreTest {
   @Test
   void ipChangeSyncsImmediately() {
     final Runnable task = start();
-    when(ipService.fetchCurrentIp()).thenReturn(Optional.of("1.1.1.1"), Optional.of("3.3.3.3"));
+    when(ipService.fetchCurrentIp())
+        .thenReturn(Optional.of("1.1.1.1"))
+        .thenReturn(Optional.of("3.3.3.3"));
     givenRecords();
     when(dnsService.updateRecord(any())).thenReturn(true);
 
@@ -242,7 +244,10 @@ class CoreTest {
   @Test
   void failedIpFetchKeepsState() {
     final Runnable task = start();
-    when(ipService.fetchCurrentIp()).thenReturn(Optional.of("1.1.1.1"), Optional.empty(), Optional.of("1.1.1.1"));
+    when(ipService.fetchCurrentIp())
+        .thenReturn(Optional.of("1.1.1.1"))
+        .thenReturn(Optional.empty())
+        .thenReturn(Optional.of("1.1.1.1"));
     givenRecords();
 
     task.run();
