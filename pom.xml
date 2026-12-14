@@ -22,7 +22,7 @@
 
         <slfj.version>2.0.20</slfj.version>
         <logback.version>1.6.8</logback.version>
-        <avaje.jsonb.version>3.2</avaje.jsonb.version>
+        <avaje.jsonb.version>3.17</avaje.jsonb.version>
         <cronutils.version>9.2.1</cronutils.version>
         <junit.version>6.1.3</junit.version>
         <mockito.version>5.25.0</mockito.version>
