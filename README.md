@@ -18,8 +18,8 @@ paying for a static IP.
   Cloudflare is just unreachable, for example when the host boots before the network, it keeps retrying.
 - **Secure by default**: Uses scoped Cloudflare API tokens, reads secrets from files (Docker and Compose secrets) and
   runs as a non-root user.
-- **Tiny**: A minimal Java runtime on Alpine with a 16 MB heap. Images for `amd64` and `arm64`, so it runs on a
-  Raspberry Pi or a NAS.
+- **Tiny**: A native binary that needs no Java runtime and uses about 8 MB of memory. Images for `amd64` and `arm64`,
+  so it runs on a Raspberry Pi or a NAS.
 - **Simple to run**: One container, configured with environment variables, on a cron schedule you choose.
 
 ElephLink updates IPv4 `A` records only. See [Scope](#scope).
@@ -129,6 +129,9 @@ To see debug logs, set the log level through `JAVA_OPTS`:
 ```bash
 docker run ... -e JAVA_OPTS=-Dlog.level=DEBUG roomelephant/elephlink:latest
 ```
+
+ElephLink is a native binary, so `JAVA_OPTS` accepts `-D` settings and `-Xmx`, but not JVM flags such as
+`-XX:+UseSerialGC`. If ElephLink stops with `Could not find option`, remove the `-XX:` flags from `JAVA_OPTS`.
 
 ## 🤝 Contributing
 
