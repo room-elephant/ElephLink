@@ -37,6 +37,7 @@ ElephLink updates IPv4 `A` records only. See [Scope](#scope).
 
 3. A [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) with the `Zone.DNS: Edit` permission.
 4. Your Zone ID, found on the domain's "Overview" page in the Cloudflare dashboard.
+5. Docker 20.10.10 or newer.
 
 ### Run it
 
@@ -132,6 +133,9 @@ docker run ... -e JAVA_OPTS=-Dlog.level=DEBUG roomelephant/elephlink:latest
 
 ElephLink is a native binary, so `JAVA_OPTS` accepts `-D` settings and `-Xmx`, but not JVM flags such as
 `-XX:+UseSerialGC`. If ElephLink stops with `Could not find option`, remove the `-XX:` flags from `JAVA_OPTS`.
+
+If ElephLink stops with `Failed to create the main Isolate`, check your Docker version. Versions older than 20.10.10
+block a system call that ElephLink needs to start.
 
 ## 🤝 Contributing
 
