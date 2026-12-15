@@ -140,7 +140,8 @@ final class ComponentEnvironment {
       output.waitUntil(frame -> frame.getUtf8String().contains(text), Math.toIntExact(timeout.toSeconds()),
           TimeUnit.SECONDS);
     } catch (TimeoutException e) {
-      throw new AssertionError("'" + text + "' was not logged within " + timeout + ". Logs:\n" + container.getLogs(), e);
+      throw new AssertionError("'" + text + "' was not logged within " + timeout + ". Logs:\n"
+          + container.getLogs(), e);
     }
   }
 
