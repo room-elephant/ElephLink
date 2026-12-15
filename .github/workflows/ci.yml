@@ -24,14 +24,25 @@ jobs:
       - name: Build with Maven
         run: mvn -B clean verify
 
-  docker:
+  component:
     runs-on: ubuntu-latest
+    env:
+      METADATA_DIR: src/main/resources/META-INF/native-image/com.roomelephant/elephlink
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the Docker image
-        run: docker build -t elephlink .
-      - name: Start the image without configuration
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+      - name: Build the JVM image
+        run: docker build -f Dockerfile.jvm -t elephlink:jvm .
+      - name: Run the component tests and record the native-image metadata
+        run: mvn -B verify -Pcomponent -Delephlink.metadata.dir="$METADATA_DIR"
+      - name: Check that the committed metadata is up to date
         run: |
-          output=$(docker run --rm elephlink 2>&1 || true)
-          echo "$output"
-          echo "$output" | grep -q "Invalid configuration"
+          if ! git diff --exit-code -- "$METADATA_DIR"; then
+            echo "::error::The native-image metadata is out of date. See 'Update the native-image metadata' in CONTRIBUTING.md."
+            exit 1
+          fi

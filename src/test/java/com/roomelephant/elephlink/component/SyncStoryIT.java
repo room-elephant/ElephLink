@@ -15,6 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import com.github.tomakehurst.wiremock.matching.UrlPathPattern;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -26,10 +29,15 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 import org.testcontainers.containers.GenericContainer;
 
 /**
  * Follows one ElephLink container from startup to shutdown. Each step relies on the ones before it.
+ *
+ * <p>When the {@code elephlink.metadata.dir} system property names a directory, the container runs with GraalVM's
+ * tracing agent and the native-image metadata it records is written there, unless a step failed.</p>
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class SyncStoryIT {
@@ -42,19 +50,40 @@ class SyncStoryIT {
   private static final Duration NEXT_SCHEDULED_RUN = Duration.ofSeconds(90);
   private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+  private static final String METADATA_DIRECTORY = System.getProperty("elephlink.metadata.dir");
+  private static final String METADATA_FILE = "reachability-metadata.json";
+  private static final String TRACE_DIRECTORY = "/tmp/metadata";
+
   private static GenericContainer<?> elephlink;
+  private static boolean failed;
+
+  @RegisterExtension
+  static final TestExecutionExceptionHandler FAILURE_RECORDER = (context, exception) -> {
+    failed = true;
+    throw exception;
+  };
 
   @BeforeAll
   static void createContainer() {
     ComponentEnvironment.reset();
     Map<String, String> env = ComponentEnvironment.validEnv();
     env.put("TZ", TIME_ZONE);
-    elephlink = ComponentEnvironment.elephlink(env);
+    String[] tracing = METADATA_DIRECTORY == null ? new String[0]
+        : new String[] {"-agentlib:native-image-agent=config-output-dir=" + TRACE_DIRECTORY};
+    elephlink = ComponentEnvironment.elephlink(env, tracing);
   }
 
   @AfterAll
-  static void removeContainer() {
-    elephlink.stop();
+  static void removeContainer() throws IOException {
+    try {
+      if (METADATA_DIRECTORY != null && !failed) {
+        Path directory = Files.createDirectories(Path.of(METADATA_DIRECTORY));
+        elephlink.copyFileFromContainer(TRACE_DIRECTORY + "/" + METADATA_FILE,
+            directory.resolve(METADATA_FILE).toString());
+      }
+    } finally {
+      elephlink.stop();
+    }
   }
 
   @Test
