@@ -131,12 +131,6 @@ To see debug logs, set the log level through `JAVA_OPTS`:
 docker run ... -e JAVA_OPTS=-Dlog.level=DEBUG roomelephant/elephlink:latest
 ```
 
-ElephLink is a native binary, so `JAVA_OPTS` accepts `-D` settings and `-Xmx`, but not JVM flags such as
-`-XX:+UseSerialGC`. If ElephLink stops with `Could not find option`, remove the `-XX:` flags from `JAVA_OPTS`.
-
-If ElephLink stops with `Failed to create the main Isolate`, check your Docker version. Versions older than 20.10.10
-block a system call that ElephLink needs to start.
-
 ## 🤝 Contributing
 
 Pull requests are welcome! For major changes, please open an issue first to discuss what you would like to change. See
