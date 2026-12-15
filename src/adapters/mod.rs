@@ -17,3 +17,17 @@ pub fn dns_provider(config: DnsProviderConfig, http: &Http) -> Box<dyn DnsProvid
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn builds_the_configured_provider() {
+        let config =
+            cloudflare::Config { token: "token".into(), zone_id: "zone".into(), timeout: Duration::from_secs(1) };
+
+        assert_eq!(dns_provider(DnsProviderConfig::Cloudflare(config), &Http::new()).name(), "Cloudflare");
+    }
+}

@@ -12,11 +12,16 @@ cd ElephLink
 cargo test
 ```
 
-Pull requests also check the formatting and the lints:
+`rust-toolchain.toml` sets the Rust version, and `rustup` installs it on the first run. The `Dockerfile` must use the
+same version.
+
+Pull requests also check the formatting, the lints, and that the unit tests cover more than 80% of the lines in each file
+except `main.rs`. The coverage check needs [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov):
 
 ```bash
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+cargo llvm-cov --fail-under-file-lines 80 --ignore-filename-regex 'src/main\.rs'
 ```
 
 ## How the code is organised

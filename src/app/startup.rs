@@ -26,10 +26,12 @@ pub fn verify(
         match check() {
             Ok(()) => return Ok(()),
             Err(DnsError::Refused(reason)) => return Err(StartupError::Refused(reason)),
-            Err(DnsError::Unavailable(reason)) => log::warn!(
-                "Retrying the configuration check in {} seconds. {provider} is unavailable: {reason}",
-                delay.as_secs()
-            ),
+            Err(DnsError::Unavailable(reason)) => {
+                let seconds = delay.as_secs();
+                log::warn!(
+                    "Retrying the configuration check in {seconds} seconds. {provider} is unavailable: {reason}"
+                );
+            }
         }
         wait(delay).map_err(StartupError::Stopped)?;
         delay = (delay * 2).min(MAX_DELAY);

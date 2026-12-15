@@ -172,3 +172,10 @@ fn a_refused_update_gives_the_reason() {
 
     assert!(reason.contains("Locked (code 9)"), "{reason}");
 }
+
+#[test]
+fn an_incomplete_error_is_still_readable() {
+    let reason = refused(find(403, r#"{"success": false, "errors": [{"code": 5}, {"message": "Bad"}]}"#));
+
+    assert!(reason.contains(" (code 5); Bad (code 0)"), "{reason}");
+}

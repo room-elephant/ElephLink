@@ -24,6 +24,10 @@ pub struct StopListener(Receiver<Stop>);
 impl StopListener {
     /// Listens for SIGTERM and SIGINT. A run in progress gets one second to finish before the process exits.
     pub fn install() -> io::Result<Self> {
+        Self::listen(GRACE_PERIOD, |code| process::exit(code))
+    }
+
+    fn listen(grace_period: Duration, exit: impl FnOnce(i32) + Send + 'static) -> io::Result<Self> {
         let mut signals = Signals::new([SIGTERM, SIGINT])?;
         let (sender, receiver) = mpsc::channel();
         thread::spawn(move || {
@@ -31,8 +35,8 @@ impl StopListener {
                 let stop = Stop { signal };
                 let exit_code = stop.exit_code();
                 let _ = sender.send(stop);
-                thread::sleep(GRACE_PERIOD);
-                process::exit(exit_code);
+                thread::sleep(grace_period);
+                exit(exit_code);
             }
         });
         Ok(Self(receiver))
@@ -47,5 +51,30 @@ impl StopListener {
                 Ok(())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use signal_hook::low_level::raise;
+    use std::time::Instant;
+
+    const GRACE: Duration = Duration::from_millis(300);
+    const LONG: Duration = Duration::from_secs(10);
+
+    #[test]
+    fn a_signal_ends_the_wait_and_exits_after_the_grace_period() {
+        let (exit, exited) = mpsc::channel();
+        let listener = StopListener::listen(GRACE, move |code| exit.send(code).unwrap()).unwrap();
+        assert_eq!(listener.wait(Duration::from_millis(1)), Ok(()));
+
+        let asked = Instant::now();
+        raise(SIGTERM).unwrap();
+
+        assert_eq!(listener.wait(LONG), Err(Stop { signal: SIGTERM }));
+        assert!(asked.elapsed() < GRACE, "the wait did not end early");
+        assert_eq!(exited.recv_timeout(LONG), Ok(143));
+        assert!(asked.elapsed() >= GRACE, "a run in progress got no time to finish");
     }
 }

@@ -8,17 +8,22 @@ struct Logger;
 
 impl Log for Logger {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        metadata.target().starts_with(env!("CARGO_CRATE_NAME"))
+        metadata.target().split("::").next() == Some(env!("CARGO_CRATE_NAME"))
     }
 
     fn log(&self, record: &Record) {
-        if self.enabled(record.metadata()) {
-            let time = ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S").to_string();
-            let _ = writeln!(io::stdout(), "{time} {:<5} {}", record.level(), record.args());
+        if let Some(line) = line(&ZonedDateTime::now(), record) {
+            let _ = writeln!(io::stdout(), "{line}");
         }
     }
 
     fn flush(&self) {}
+}
+
+fn line(time: &ZonedDateTime, record: &Record) -> Option<String> {
+    Logger
+        .enabled(record.metadata())
+        .then(|| format!("{} {:<5} {}", time.strftime("%Y-%m-%d %H:%M:%S"), record.level(), record.args()))
 }
 
 /// Logs this application's messages, and not those of its libraries, to the standard output.
@@ -50,7 +55,34 @@ mod tests {
     fn reads_levels_in_any_case() {
         assert_eq!(parse_level(Some("debug ".into())), Ok(LevelFilter::Debug));
         assert_eq!(parse_level(Some("WARN".into())), Ok(LevelFilter::Warn));
-        assert_eq!(parse_level(None), Ok(log::max_level()));
+    }
+
+    fn line_from(target: &str) -> Option<String> {
+        let time = "2026-01-01T12:03:30+00:00[UTC]".parse().unwrap();
+        let mut record = Record::builder();
+        line(&time, &record.level(log::Level::Warn).target(target).args(format_args!("hello")).build())
+    }
+
+    #[test]
+    fn writes_the_time_level_and_message() {
+        assert_eq!(line_from("elephlink::app"), Some("2026-01-01 12:03:30 WARN  hello".into()));
+    }
+
+    #[test]
+    fn leaves_out_the_messages_of_libraries() {
+        assert_eq!(line_from("ureq::run"), None);
+        assert_eq!(line_from("elephlink_other"), None);
+    }
+
+    #[test]
+    fn starts_at_info_and_stays_there_when_no_level_is_set() {
+        install();
+
+        let level = parse_level(None);
+
+        log::set_max_level(LevelFilter::Off);
+        assert_eq!(level, Ok(LevelFilter::Info));
+        assert_eq!(parse_level(Some(" ".into())), Ok(LevelFilter::Off));
     }
 
     #[test]

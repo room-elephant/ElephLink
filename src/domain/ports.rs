@@ -42,3 +42,14 @@ impl fmt::Display for DnsError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn errors_read_as_their_reason() {
+        assert_eq!(DnsError::Unavailable("down".into()).to_string(), "down");
+        assert_eq!(DnsError::Refused("no".into()).to_string(), "no");
+    }
+}

@@ -34,7 +34,7 @@ impl Mock {
              && exec /docker-entrypoint.sh --port 8080 --https-port 443 --https-keystore /tmp/server.p12 \
              --keystore-type PKCS12 --keystore-password changeit --key-manager-password changeit"
         );
-        let container = GenericImage::new("wiremock/wiremock", "3.13.2")
+        let container = GenericImage::new("wiremock/wiremock", "3.13.3")
             .with_entrypoint("sh")
             .with_exposed_port(8080.into())
             .with_wait_for(WaitFor::message_on_stdout("response-template"))

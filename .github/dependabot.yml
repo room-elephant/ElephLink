@@ -1,4 +1,9 @@
 version: 2
+multi-ecosystem-groups:
+  rust:
+    schedule:
+      interval: "weekly"
+
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
@@ -12,5 +17,10 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    patterns: ["rust"]
+    multi-ecosystem-group: "rust"
+
+  - package-ecosystem: "rust-toolchain"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "rust"
