@@ -4,16 +4,35 @@ Pull requests are welcome! For major changes, please open an issue first to disc
 
 ## Build from source
 
+You need [Rust](https://rustup.rs).
+
 ```bash
 git clone https://github.com/Room-Elephant/ElephLink.git
 cd ElephLink
-mvn clean install
+cargo test
 ```
+
+Pull requests also check the formatting and the lints:
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
+
+## How the code is organised
+
+- `src/domain`: what ElephLink does, and the two traits it needs from outside: `DnsProvider` and `IpSource`. It knows
+  nothing about HTTP or Cloudflare.
+- `src/adapters`: the implementations of those traits.
+- `src/app`: configuration, schedule, logs and signals.
+- `src/main.rs`: puts the pieces together.
+
+To add a DNS provider, implement `DnsProvider` in a new file in `src/adapters`, add it to `DnsProviderConfig` in
+`src/adapters/mod.rs`, and read its settings in `src/app/config.rs`.
 
 ## Build the Docker image
 
-The image builds the application itself, so it does not need a Maven build first. It compiles ElephLink to a native
-binary with GraalVM, which takes a few minutes and up to 5 GB of memory.
+The image compiles the application itself, so it does not need a local build first.
 
 ```bash
 docker build -t elephlink .
@@ -23,31 +42,11 @@ Run it with the environment variables described in the [README](README.md).
 
 ## Run the component tests
 
-The component tests start the Docker image next to a fake Cloudflare and need Docker. They are not part of
-`mvn clean install`. Pull requests run them on a JVM image, which builds faster:
+The component tests start the Docker image next to a fake Cloudflare and need Docker. A plain `cargo test` skips them.
 
 ```bash
-docker build -f Dockerfile.jvm -t elephlink:jvm .
-mvn verify -Pcomponent
+docker build -t elephlink .
+cargo test --test component -- --ignored
 ```
 
-Releases run them on the native image:
-
-```bash
-docker build -t elephlink:native .
-mvn verify -Pcomponent -Delephlink.image=elephlink:native
-```
-
-## Update the native-image metadata
-
-GraalVM needs a list of the classes and resources that ElephLink and its libraries load by name. The component tests
-record it, and a pull request fails when the committed file is out of date, usually after a dependency update.
-Regenerate it and commit the result:
-
-```bash
-docker build -f Dockerfile.jvm -t elephlink:jvm .
-mvn verify -Pcomponent \
-  -Delephlink.metadata.dir=src/main/resources/META-INF/native-image/com.roomelephant/elephlink
-```
-
-The file only covers code that the component tests run. Add a component test when a new feature loads classes by name.
+Set `ELEPHLINK_IMAGE` to test another image, such as `roomelephant/elephlink:latest`.

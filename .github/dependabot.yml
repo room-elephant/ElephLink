@@ -1,6 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: "maven"
+  - package-ecosystem: "cargo"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -14,12 +14,3 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    groups:
-      graalvm:
-        patterns:
-          - "*graalvm*"
-    ignore:
-      - dependency-name: "maven"
-      - dependency-name: "*graalvm*"
-        update-types:
-          - "version-update:semver-major"

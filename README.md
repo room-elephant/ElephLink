@@ -18,7 +18,7 @@ paying for a static IP.
   Cloudflare is just unreachable, for example when the host boots before the network, it keeps retrying.
 - **Secure by default**: Uses scoped Cloudflare API tokens, reads secrets from files (Docker and Compose secrets) and
   runs as a non-root user.
-- **Tiny**: A native binary that uses about 8 MB of memory. Images for `amd64` and `arm64`, so it runs on a Raspberry
+- **Tiny**: A single native binary that uses about 2 MB of memory. Images for `amd64` and `arm64`, so it runs on a Raspberry
   Pi or a NAS.
 - **Simple to run**: One container, configured with environment variables, on a cron schedule you choose.
 
@@ -79,7 +79,7 @@ works, the logs (`docker logs elephlink`) show:
 Starting Elephlink ...
 Running now, then on the schedule '*/5 * * * *'.
 Current external IP address is 203.0.113.7.
-Successfully updated cloudflare record 'subdomain.yourdomain.com' to use ip 203.0.113.7 instead of 1.1.1.1.
+Successfully updated Cloudflare record 'subdomain.yourdomain.com' to use ip 203.0.113.7 instead of 1.1.1.1.
 ```
 
 ## ⚙️ Configuration
@@ -118,17 +118,21 @@ ElephLink only updates IPv4 addresses in `A` records, in one Cloudflare zone.
 
 - `AAAA` (IPv6) records are not supported. They are left untouched.
 - Each name must have exactly one `A` record. A name with several `A` records is refused at startup.
-- An IP service answer that is not an IPv4 address is ignored, and the next service is tried. Services that answer over
-  IPv6 when your host has IPv6 connectivity can return an IPv6 address, so prefer IPv4-only services like
-  `api.ipify.org`.
+- IP services are always asked over IPv4. An answer that is not an IPv4 address is ignored, and the next service is
+  tried.
 
 ## Troubleshooting
 
-To see debug logs, set the log level through `JAVA_OPTS`:
+To see debug logs, set the log level:
 
 ```bash
-docker run ... -e JAVA_OPTS=-Dlog.level=DEBUG roomelephant/elephlink:latest
+docker run ... -e ELEPHLINK_LOG_LEVEL=DEBUG roomelephant/elephlink:latest
 ```
+
+Log times use UTC unless you set `TZ`, for example `-e TZ=Europe/Lisbon`. The cron schedule follows the same time zone.
+
+ElephLink trusts the same certificate authorities as Firefox. If your network uses its own, mount a PEM file and set
+`SSL_CERT_FILE` to its path. ElephLink then trusts only the certificates in that file.
 
 ## 🤝 Contributing
 

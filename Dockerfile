@@ -1,38 +1,19 @@
-FROM maven:3-eclipse-temurin-25-alpine AS build
+FROM rust:1.100-alpine AS build
+
+RUN apk add --no-cache musl-dev gcc make cmake
 
 WORKDIR /build
 
-COPY pom.xml .
+COPY Cargo.toml Cargo.lock ./
 COPY src src
-ARG VERSION
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q package -DskipTests -Dcheckstyle.skip -Djacoco.skip=true ${VERSION:+-Drevision=$VERSION}
+ARG VERSION=dev
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    ELEPHLINK_VERSION="$VERSION" cargo build --release --locked \
+    && install -D target/release/elephlink /out/elephlink
 
-FROM ghcr.io/graalvm/native-image-community:25.0.2 AS graalvm
+FROM scratch
 
-FROM debian:trixie-slim AS native
+COPY --from=build /out/elephlink /elephlink
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev zlib1g-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=graalvm /usr/lib64/graalvm/graalvm-community-java25 /opt/graalvm
-
-WORKDIR /native
-
-COPY --from=build /build/target/elephlink-jar-with-dependencies.jar app.jar
-RUN /opt/graalvm/bin/native-image --static-nolibc -march=compatibility --no-fallback -jar app.jar -o elephlink \
-    && ! readelf -n elephlink | grep -E 'x86-64-v[234]'
-
-FROM busybox:glibc
-
-RUN addgroup -S elephlinkGroup \
-    && adduser -S -G elephlinkGroup elephlinkUser
-
-WORKDIR /app
-
-COPY --from=native /native/elephlink elephlink/elephlink
-COPY --chmod=755 entrypoint.sh entrypoint.sh
-
-USER elephlinkUser
-CMD ["./entrypoint.sh"]
+USER 100:101
+ENTRYPOINT ["/elephlink"]
