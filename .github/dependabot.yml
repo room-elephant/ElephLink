@@ -18,3 +18,8 @@ updates:
       graalvm:
         patterns:
           - "*graalvm*"
+    ignore:
+      - dependency-name: "maven"
+      - dependency-name: "*graalvm*"
+        update-types:
+          - "version-update:semver-major"
