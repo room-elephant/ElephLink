@@ -37,7 +37,6 @@ ElephLink updates IPv4 `A` records only. See [Scope](#scope).
 
 3. A [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) with the `Zone.DNS: Edit` permission.
 4. Your Zone ID, found on the domain's "Overview" page in the Cloudflare dashboard.
-5. Docker 20.10.10 or newer.
 
 ### Run it
 
