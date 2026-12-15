@@ -19,8 +19,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
@@ -48,7 +48,8 @@ class SyncStoryIT {
   private static final String NAS_ID = "rec-nas";
   private static final Duration SOON = Duration.ofSeconds(30);
   private static final Duration NEXT_SCHEDULED_RUN = Duration.ofSeconds(90);
-  private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+  private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+      .withZone(ZoneId.of(TIME_ZONE));
 
   private static final String METADATA_DIRECTORY = System.getProperty("elephlink.metadata.dir");
   private static final String METADATA_FILE = "reachability-metadata.json";
@@ -88,7 +89,7 @@ class SyncStoryIT {
 
   @Test
   @Order(1)
-  void retriesUntilCloudflareAnswers() throws InterruptedException {
+  void retriesUntilCloudflareAnswers() {
     ComponentEnvironment.stubList(503, "");
     elephlink.start();
     awaitLog(elephlink, "Retrying the configuration check", SOON);
@@ -99,11 +100,13 @@ class SyncStoryIT {
     ComponentEnvironment.stubRecord(NAS, NAS_ID, FIRST_IP);
 
     awaitLog(elephlink, "Running now", SOON);
+    wireMock().verifyThat(moreThanOrExactly(2), getRequestedFor(urlPathEqualTo(ComponentEnvironment.RECORDS_PATH))
+        .withQueryParam("name", equalTo(HOME)));
   }
 
   @Test
   @Order(2)
-  void fallsBackToTheNextIpService() throws InterruptedException {
+  void fallsBackToTheNextIpService() {
     awaitLog(elephlink, "Current external IP address is " + FIRST_IP, SOON);
 
     wireMock().verifyThat(moreThanOrExactly(1),
@@ -114,7 +117,7 @@ class SyncStoryIT {
 
   @Test
   @Order(3)
-  void updatesOnlyTheWrongRecord() throws InterruptedException {
+  void updatesOnlyTheWrongRecord() {
     awaitLog(elephlink, "Successfully updated cloudflare record '" + HOME + "' to use ip " + FIRST_IP, SOON);
 
     wireMock().verifyThat(1, updateOf(HOME_ID, FIRST_IP)
@@ -125,7 +128,7 @@ class SyncStoryIT {
 
   @Test
   @Order(4)
-  void followsAnIpChange() throws InterruptedException {
+  void followsAnIpChange() {
     ComponentEnvironment.stubRecord(HOME, HOME_ID, FIRST_IP);
     ComponentEnvironment.stubRecord(NAS, NAS_ID, FIRST_IP);
     ComponentEnvironment.stubIp(SECOND_IP);
@@ -145,8 +148,8 @@ class SyncStoryIT {
         .findFirst()
         .orElseThrow();
 
-    LocalDateTime logged = LocalDateTime.parse(firstLine.substring(0, 19), LOG_TIME);
-    Duration age = Duration.between(logged, LocalDateTime.now(ZoneId.of(TIME_ZONE))).abs();
+    ZonedDateTime logged = ZonedDateTime.parse(firstLine.substring(0, 19), LOG_TIME);
+    Duration age = Duration.between(logged, ZonedDateTime.now()).abs();
     assertTrue(age.compareTo(Duration.ofMinutes(5)) < 0, firstLine);
   }
 

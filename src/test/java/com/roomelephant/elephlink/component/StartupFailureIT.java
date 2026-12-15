@@ -59,7 +59,7 @@ class StartupFailureIT {
   }
 
   @Test
-  void untrustedCertificateIsRefused() throws InterruptedException {
+  void untrustedCertificateIsRefused() {
     ComponentEnvironment.stubRecord(HOME, "rec-home", "203.0.113.10");
     ComponentEnvironment.stubRecord(NAS, "rec-nas", "203.0.113.10");
 

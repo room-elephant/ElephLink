@@ -17,13 +17,15 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.containers.output.WaitingConsumer;
 import org.testcontainers.containers.startupcheck.StartupCheckStrategy;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
@@ -129,19 +131,17 @@ final class ComponentEnvironment {
   }
 
   /**
-   * Waits until the container has logged the text, and returns everything it has logged so far.
+   * Waits until the container has logged the text.
    */
-  static String awaitLog(GenericContainer<?> container, String text, Duration timeout) throws InterruptedException {
-    Instant deadline = Instant.now().plus(timeout);
-    String logs = container.getLogs();
-    while (!logs.contains(text)) {
-      if (Instant.now().isAfter(deadline)) {
-        throw new AssertionError("'" + text + "' was not logged within " + timeout + ". Logs:\n" + logs);
-      }
-      Thread.sleep(200);
-      logs = container.getLogs();
+  static void awaitLog(GenericContainer<?> container, String text, Duration timeout) {
+    WaitingConsumer output = new WaitingConsumer();
+    container.followOutput(output);
+    try {
+      output.waitUntil(frame -> frame.getUtf8String().contains(text), Math.toIntExact(timeout.toSeconds()),
+          TimeUnit.SECONDS);
+    } catch (TimeoutException e) {
+      throw new AssertionError("'" + text + "' was not logged within " + timeout + ". Logs:\n" + container.getLogs(), e);
     }
-    return logs;
   }
 
   private static void stubRecordList(String name, String records) {
