@@ -1,4 +1,4 @@
 *
-!pom.xml
-!src/main
-!entrypoint.sh
+!Cargo.toml
+!Cargo.lock
+!src

@@ -39,13 +39,6 @@ jobs:
         id: version
         run: echo "clean_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-          cache: maven
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -57,7 +50,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=ElephLink
 
-      - name: Build the native image
+      - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -66,10 +59,10 @@ jobs:
           build-args: VERSION=${{ steps.version.outputs.clean_version }}
           labels: ${{ steps.meta.outputs.labels }}
           load: true
-          tags: elephlink:native
+          tags: elephlink:latest
 
-      - name: Run the component tests on the native image
-        run: mvn -B verify -Pcomponent -Delephlink.image=elephlink:native
+      - name: Run the component tests
+        run: cargo test --locked --test component -- --ignored
 
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
