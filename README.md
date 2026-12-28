@@ -8,6 +8,8 @@ ElephLink is a small Dynamic DNS (DDNS) client for Cloudflare. It watches your p
 records the moment it changes, so your NAS, media server or smart home hub stays reachable at your own domain without
 paying for a static IP.
 
+For a short overview, see the [ElephLink page](https://roomelephant.com/projects/elephlink/) on roomelephant.com.
+
 ## 🔥 Why ElephLink?
 
 - **Self-healing**: Besides following IP changes, it re-checks your records every hour and puts back the right IP if
