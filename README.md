@@ -1,6 +1,6 @@
 # ElephLink
 
-[![Release](https://img.shields.io/github/v/release/Room-Elephant/ElephLink)](https://github.com/Room-Elephant/ElephLink/releases) [![Docker Pulls](https://img.shields.io/docker/pulls/roomelephant/elephlink?logo=docker)](https://hub.docker.com/r/roomelephant/elephlink) [![License](https://img.shields.io/github/license/Room-Elephant/ElephLink)](LICENSE) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Room-Elephant_ElephLink&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Room-Elephant_ElephLink)
+[![Release](https://img.shields.io/github/v/release/Room-Elephant/ElephLink)](https://github.com/Room-Elephant/ElephLink/releases) [![Docker pulls](https://haul.roomelephant.com/elephlink.svg)](https://roomelephant.com/projects/elephlink/) [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-elephlink-2496ED?logo=github)](https://github.com/room-elephant/ElephLink/pkgs/container/elephlink) [![License](https://img.shields.io/github/license/Room-Elephant/ElephLink)](LICENSE) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Room-Elephant_ElephLink&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Room-Elephant_ElephLink)
 
 **Keep your Cloudflare DNS pointing at home, even when your ISP changes your IP.**
 
